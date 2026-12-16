@@ -266,7 +266,20 @@ pub enum HostCommand {
     ToggleReader(TabId),
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TeamsPresence {
+    Available,
+    Busy,
+    DoNotDisturb,
+    Away,
+    Offline,
+}
+
 pub trait UiHost: Send + Sync + 'static {
+    fn teams_presence(&self, _tab: &ardia_state::tabs::Tab) -> Option<TeamsPresence> {
+        None
+    }
+
     fn store(&self) -> &Arc<BrowserStore>;
     fn dispatch(&self, action: Action);
     fn pop_out_top_app(&self, source: Arc<ardia_state::tabs::Tab>);

@@ -1077,7 +1077,8 @@ pub fn plugin_page(view: &SettingsWindowView, name: &str) -> AnyElement {
         return div().flex().flex_col().children(blocks).into_any_element();
     }
     let remove_line = if detail.official {
-        "Removes its download and its commands on your PATH. Its data stays.".to_owned()
+        "Removes the download and its commands from your PATH. Your data stays on this device."
+            .to_owned()
     } else {
         "Removes it and the access you gave it. Its data stays.".to_owned()
     };
@@ -1268,7 +1269,7 @@ pub fn handed_over_note(effective: &str, plugins: &[ManagerPlugin]) -> Option<St
         return None;
     }
     if effective == "none" {
-        return Some("Your password manager extension handles logins in this profile, so Ardia doesn't offer to save them.".to_owned());
+        return Some("Your password manager extension handles logins for this profile. Ardia won’t offer to save them.".to_owned());
     }
     let title = plugins
         .iter()

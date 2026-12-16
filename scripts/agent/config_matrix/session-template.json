@@ -60,6 +60,7 @@
   "mutedSites": [],
   "showUnreadCounts": false,
   "showTopAppBadges": false,
+  "showTeamsPresence": true,
   "showTabHoverMenu": true,
   "showFullUrlInTabHoverMenu": false,
   "closedTopAppTiles": true,

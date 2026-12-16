@@ -341,6 +341,7 @@ struct Recorded {
     wanted_pictures: Vec<TabId>,
     media_access: HashMap<TabId, crate::host_data::MediaCapture>,
     media_pips: HashSet<TabId>,
+    teams: Option<(TabId, crate::host::TeamsPresence)>,
     remembered_pictures: Vec<TabId>,
     finished_tab_switches: Vec<(WindowId, TabId)>,
     switcher_keys_up: bool,
@@ -768,6 +769,10 @@ impl MockUiHost {
             .media_access
             .insert(tab.clone(), access);
         self.signal.emit(crate::host_data::HostTopics::PAGE);
+    }
+
+    pub fn set_teams_presence(&self, value: Option<(TabId, crate::host::TeamsPresence)>) {
+        self.recorded.lock().teams = value;
     }
 
     pub fn set_media_pip_open(&self, tab: &TabId, open: bool) {
@@ -1714,6 +1719,15 @@ impl UiHost for MockUiHost {
 
     fn store(&self) -> &Arc<BrowserStore> {
         &self.store
+    }
+
+    fn teams_presence(&self, tab: &ardia_state::tabs::Tab) -> Option<crate::host::TeamsPresence> {
+        self.recorded
+            .lock()
+            .teams
+            .as_ref()
+            .filter(|(id, _)| id == &tab.id)
+            .map(|(_, status)| *status)
     }
 
     fn media_pip_open(&self, tab_id: &TabId) -> bool {

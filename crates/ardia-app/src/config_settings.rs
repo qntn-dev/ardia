@@ -67,6 +67,7 @@ pub const DESCRIBED: &[(&str, &str)] = &[
     ("mutedSites", "must be a list of strings"),
     ("showUnreadCounts", "must be true or false"),
     ("showTopAppBadges", "must be true or false"),
+    ("showTeamsPresence", "must be true or false"),
     ("showTabHoverMenu", "must be true or false"),
     ("showFullUrlInTabHoverMenu", "must be true or false"),
     ("closedTopAppTiles", "must be true or false"),

@@ -908,7 +908,7 @@ fn sites_page(view: &SettingsWindowView, profile: &ProfileId) -> AnyElement {
                 row("sites-autoplay", &p)
                     .title_line("Block autoplay on every site")
                     .description(
-                        "Sites you allow in Site Controls still autoplay. Chromium tabs only.",
+                        "Applies to Chromium tabs. Sites you allow in Site Controls can still autoplay.",
                     )
                     .child(toggle_control(
                         view,
@@ -922,7 +922,7 @@ fn sites_page(view: &SettingsWindowView, profile: &ProfileId) -> AnyElement {
                 row("sites-notifications", &p)
                     .title_line("Block requests to send notifications")
                     .description(
-                        "Sites that ask are blocked. Sites you already allowed keep sending them.",
+                        "Sites you’ve already allowed can still send notifications.",
                     )
                     .child(toggle_control(
                         view,
@@ -941,7 +941,7 @@ fn sites_page(view: &SettingsWindowView, profile: &ProfileId) -> AnyElement {
         &p,
         "Sites",
         Some(SharedString::new_static(
-            "Sites you allowed or blocked something for in this profile.",
+            "Sites with custom permissions in this profile.",
         )),
         None,
     ));
@@ -967,8 +967,7 @@ fn sites_page(view: &SettingsWindowView, profile: &ProfileId) -> AnyElement {
         ),
         Some(list) if list.rows.is_empty() => Some(
             row("sites-none", &p)
-                .title_line("No sites yet")
-                .description("Sites appear here after you allow or block something for them.")
+                .title_line("No custom site permissions yet")
                 .into_any_element(),
         ),
         Some(_) => None,
@@ -1191,7 +1190,7 @@ fn site_search_page(view: &SettingsWindowView) -> AnyElement {
             &p,
             "Site search",
             Some(SharedString::new_static(
-                "Type a site address or shortcut and press Tab to search directly, while keeping your default search engine.",
+                "Type a site address or shortcut and press Tab to search that site. Your default search engine stays the same.",
             )),
             Some(
                 button(
@@ -2140,7 +2139,10 @@ fn save_sheet(
                     Err(_) => {
                         if let Some(Sheet::Password { busy, error, .. }) = view.sub.sheet.as_mut() {
                             *busy = false;
-                            *error = Some("Couldn't confirm that the change was saved. It may still appear in the list in a moment.".to_owned());
+                            *error = Some(
+                                "Couldn’t confirm the change. Check the list again in a moment."
+                                    .to_owned(),
+                            );
                         }
                     }
                 },

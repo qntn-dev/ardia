@@ -47,6 +47,7 @@ pub const CONFIG_SETTING_KEYS: &[&str] = &[
     "mutedSites",
     "showUnreadCounts",
     "showTopAppBadges",
+    "showTeamsPresence",
     "showTabHoverMenu",
     "showFullUrlInTabHoverMenu",
     "closedTopAppTiles",

@@ -33,6 +33,7 @@ use crate::prompts::PromptBook;
 mod closing;
 mod host_commands;
 mod links;
+mod teams;
 mod top_app;
 
 pub use closing::ClosingPages;
@@ -536,6 +537,7 @@ pub struct Bridge {
     pub engine_made_unshown: HashSet<WindowId>,
     pub side_panels: HashMap<WindowId, crate::extensions::SidePanelEntry>,
     pub pin_dialogs: HashSet<WindowId>,
+    teams: HashMap<TabId, Option<ardia_ui::host::TeamsPresence>>,
     pub media: crate::media::MediaState,
     pub share: crate::screen_share::ShareState,
     pub unlocked: crate::import_run::UnlockedKeys,
@@ -4511,6 +4513,13 @@ impl UiHost for AppCoordinator {
 
     fn media_artwork(&self, profile: &ProfileId, url: &str) -> Option<Arc<gpui::Image>> {
         AppCoordinator::media_artwork(self, profile, url)
+    }
+
+    fn teams_presence(
+        &self,
+        tab: &ardia_state::tabs::Tab,
+    ) -> Option<ardia_ui::host::TeamsPresence> {
+        self.teams_badge(tab)
     }
 
     fn media_pip_open(&self, tab_id: &TabId) -> bool {

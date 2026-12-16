@@ -313,6 +313,37 @@ pub(crate) fn sized_glass_hue(
         .into_any_element()
 }
 
+fn presence_dot(status: crate::host::TeamsPresence, dark: bool) -> gpui::Div {
+    use crate::host::TeamsPresence::*;
+    let color = match status {
+        Available => 0x61C745,
+        Busy | DoNotDisturb => 0xC43045,
+        Away => 0xFCC726,
+        Offline => 0x949499,
+    };
+    div()
+        .absolute()
+        .top(px(-3.))
+        .left(px(-3.))
+        .size(px(10.))
+        .rounded_full()
+        .border_1()
+        .border_color(gpui::rgb(if dark { 0x232323 } else { 0xffffff }))
+        .bg(gpui::rgb(color))
+        .flex()
+        .items_center()
+        .justify_center()
+        .when(status == DoNotDisturb, |dot| {
+            dot.child(
+                div()
+                    .w(px(5.))
+                    .h(px(1.5))
+                    .rounded_full()
+                    .bg(gpui::rgb(0xffffff)),
+            )
+        })
+}
+
 fn status(
     c: &Chrome,
     tab: &Tab,
@@ -823,6 +854,12 @@ fn tile(
     let defer_pick = (c.layout.peek.is_some()
         || crate::sidebar::tab_row::shows_another_split(c, &tab.id))
         && single_tile;
+    let presence = c
+        .state
+        .settings
+        .show_teams_presence
+        .then(|| c.host.teams_presence(tab))
+        .flatten();
     let row = tile_face(
         row_id("tile", tab.id.as_str()),
         width,
@@ -840,7 +877,22 @@ fn tile(
             backdrop,
         },
     )
-    .a11y_button(crate::sidebar::tab_row::shown_title(c, tab))
+    .a11y_button({
+        use crate::host::TeamsPresence::*;
+        let title = crate::sidebar::tab_row::shown_title(c, tab);
+        if let Some(state) = presence {
+            let label = match state {
+                Available => "Available",
+                Busy => "Busy",
+                DoNotDisturb => "Do not disturb",
+                Away => "Away",
+                Offline => "Offline",
+            };
+            format!("{title}, {label}")
+        } else {
+            title
+        }
+    })
     .aria_selected(active)
     .debug_selector({
         let id = tab.id.clone();
@@ -987,6 +1039,11 @@ fn tile(
             div()
                 .relative()
                 .child(glyph)
+                .children(presence.map(|state| {
+                    let id = tab.id.clone();
+                    presence_dot(state, c.p.dark)
+                        .debug_selector(move || format!("teams-presence:{}", id.as_str()))
+                }))
                 .children(crate::content::peek_overlay::peek_mark(
                     c,
                     &tab.id,

@@ -388,7 +388,7 @@ pub fn retry_row(view: &SettingsWindowView) -> AnyElement {
     let retry = button(view, "blocker-retry-button".into(), "Try Again", msg);
     row("blocker-retry", &view.look.p)
         .title_line("uBlock Origin isn't answering")
-        .description("Its settings show here once it responds. Pages keep the blocking they had.")
+        .description("Your current blocking rules still apply. Settings will appear when uBlock Origin responds.")
         .child(tagged("blocker-retry-button".into(), retry))
         .into_any_element()
 }
@@ -736,9 +736,8 @@ fn hidden_elements_section(view: &SettingsWindowView) -> Vec<AnyElement> {
 
 pub const MY_FILTERS_NOTE: &str = "Your own rules, in uBlock Origin format: example.com##.banner hides an element and ||ads.example^ blocks a server. Lines starting with ! are notes. Elements you hide are saved here too.";
 pub const MY_FILTERS_SAVED: &str = "Saved. Pages use them from their next load.";
-pub const MY_FILTERS_UNREAD: &str =
-    "Ardia couldn't read your filters, so they can't be changed right now. Revert tries again.";
-pub const MY_FILTERS_CHANGED: &str = "Your filters changed since they were loaded, maybe from Hide Element. Revert loads them again; then make your change.";
+pub const MY_FILTERS_UNREAD: &str = "Ardia couldn’t load your filters. Select Revert to try again.";
+pub const MY_FILTERS_CHANGED: &str = "Your filters have changed, possibly through Hide Element. Select Revert to load them again before editing.";
 pub const MY_FILTERS_LOADING: &str = "Loading your filters…";
 pub const MY_FILTERS_HEIGHT: f32 = 180.;
 

@@ -554,6 +554,31 @@ fn a_pinned_strip_tabs_capture_badge_takes_the_speakers_corner(cx: &mut TestAppC
 }
 
 #[gpui::test]
+fn teams_presence_follows_the_tile_and_its_own_setting(cx: &mut TestAppContext) {
+    let browser = Browser::open(cx);
+    let tab = browser.new_tab(cx, "https://teams.microsoft.com/");
+    pinned_tile(&browser, cx, &tab);
+    browser.new_tab(cx, "https://example.net/");
+    let badge = selector("teams-presence", &tab);
+    browser.redraw(cx);
+    assert!(!shows(&browser, cx, badge));
+    browser
+        .host
+        .set_teams_presence(Some((tab, crate::host::TeamsPresence::Available)));
+    browser.redraw(cx);
+    assert!(shows(&browser, cx, badge));
+    browser.act(
+        cx,
+        Action::UpdateSettings {
+            patch: SettingsPatch::new().set("showTeamsPresence", false),
+            from_sync: false,
+        },
+    );
+    browser.redraw(cx);
+    assert!(!shows(&browser, cx, badge));
+}
+
+#[gpui::test]
 fn a_top_app_tiles_speaker_badge_mutes_without_selecting(cx: &mut TestAppContext) {
     let browser = Browser::open(cx);
     let playing = browser.active();

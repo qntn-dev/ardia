@@ -416,6 +416,7 @@ settings! {
     muted_sites: "mutedSites" => Vec<String> = Vec::new(), any, true;
     show_unread_counts: "showUnreadCounts" => bool = false, any, true;
     show_top_app_badges: "showTopAppBadges" => bool = false, any, true;
+    show_teams_presence: "showTeamsPresence" => bool = true, any, true;
     show_tab_hover_menu: "showTabHoverMenu" => bool = true, any, true;
     show_full_url_in_tab_hover_menu: "showFullUrlInTabHoverMenu" => bool = false, any, true;
     closed_top_app_tiles: "closedTopAppTiles" => bool = true, any, true;
@@ -878,7 +879,11 @@ mod tests {
         keys.dedup();
         assert_eq!(keys.len(), SETTINGS.len());
         assert_eq!(Settings::from_value(Some(&Value::Object(fields))), defaults);
-        assert_eq!(SETTINGS.len(), 151);
+        assert_eq!(SETTINGS.len(), 152);
+        assert!(defaults.show_teams_presence);
+        assert!(
+            !Settings::from_value(Some(&json!({"showTeamsPresence":false}))).show_teams_presence
+        );
         assert_eq!(SETTINGS.iter().filter(|s| !s.config_file).count(), 18);
     }
 

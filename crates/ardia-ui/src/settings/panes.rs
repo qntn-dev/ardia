@@ -554,9 +554,9 @@ pub fn description(view: &SettingsWindowView, row: &Row) -> Option<SharedString>
             Some("Genius opens new tabs next to the current one until you choose here.".to_owned())
         }
         "tabs.openLinksInLittleArdia" => Some(if settings.open_links_in_little_ardia {
-            "A link from Discord, Slack or Mail opens in Little Ardia, a small window of its own. ⌘O moves it into Ardia; closing it throws it away.".to_owned()
+            "Links from other apps open in Little Ardia. Press ⌘O to keep the tab in Ardia or close the window to discard it.".to_owned()
         } else {
-            "A link from Discord, Slack or Mail opens as a new tab in the Ardia window you used last.".to_owned()
+            "Links from other apps open in a new tab in your last active Ardia window.".to_owned()
         }),
         "tabs.autoHideTabs" => {
             if let Some(warning) = auto_hide_conflicts(view) {
@@ -574,7 +574,11 @@ pub fn description(view: &SettingsWindowView, row: &Row) -> Option<SharedString>
                 &[
                     (
                         "edge",
-                        crate::i18n::t(if top_tabs(&view.state) { "top edge" } else { "edge" }),
+                        crate::i18n::t(if top_tabs(&view.state) {
+                            "top edge"
+                        } else {
+                            "edge"
+                        }),
                     ),
                     ("keys", &keys),
                 ],
@@ -587,7 +591,10 @@ pub fn description(view: &SettingsWindowView, row: &Row) -> Option<SharedString>
                 .shortcut_map(platform)
                 .primary("toggleMinimalism")
                 .map(|shortcut| {
-                    crate::i18n::tf(" {keys} toggles it.", &[("keys", &shortcut.format(platform))])
+                    crate::i18n::tf(
+                        " {keys} toggles it.",
+                        &[("keys", &shortcut.format(platform))],
+                    )
                 })
                 .unwrap_or_default();
             Some(crate::i18n::tf(
@@ -598,15 +605,20 @@ pub fn description(view: &SettingsWindowView, row: &Row) -> Option<SharedString>
         "advanced.programControl" => view.host.program_control_note(),
         "tabs.buttons" if top_tabs(&view.state) => Some("Hide Tabs in the toolbar.".to_owned()),
         "tabs.newTabOpens" if settings.minimalism_mode => Some(
-            "Minimalism mode opens the command bar. Your choice here comes back when you turn it off."
+            "Minimalism mode always opens the command bar. Turn it off to use this setting."
                 .to_owned(),
         ),
         "advanced.memorySaver" => {
             let level = memory_saver_level(settings);
-            Some(match rows::MEMORY_SAVER.iter().find(|(value, _, _)| *value == level) {
-                Some((_, _, text)) => (*text).to_owned(),
-                None => memory_saver_custom_description(settings),
-            })
+            Some(
+                match rows::MEMORY_SAVER
+                    .iter()
+                    .find(|(value, _, _)| *value == level)
+                {
+                    Some((_, _, text)) => (*text).to_owned(),
+                    None => memory_saver_custom_description(settings),
+                },
+            )
         }
         "advanced.batterySaver" => {
             let current = text_value(settings, "batterySaverWhen");
@@ -620,14 +632,18 @@ pub fn description(view: &SettingsWindowView, row: &Row) -> Option<SharedString>
         } else {
             ctrl_tab_summary(settings)
         }),
-        "shortcuts.peekModifier" if text_value(settings, "splitLinkModifier") == "alt" => Some(format!(
-            "{} ⌥-click opens a split now: choosing it here moves split view back to ⌥⇧-click.",
-            row.description
-        )),
-        "shortcuts.splitLinkModifier" if text_value(settings, "peekModifier") == "alt" => Some(format!(
-            "{} ⌥-click peeks now: choosing it here moves Peek back to ⇧-click.",
-            row.description
-        )),
+        "shortcuts.peekModifier" if text_value(settings, "splitLinkModifier") == "alt" => {
+            Some(format!(
+                "{} ⌥-click opens a split now: choosing it here moves split view back to ⌥⇧-click.",
+                row.description
+            ))
+        }
+        "shortcuts.splitLinkModifier" if text_value(settings, "peekModifier") == "alt" => {
+            Some(format!(
+                "{} ⌥-click peeks now: choosing it here moves Peek back to ⇧-click.",
+                row.description
+            ))
+        }
         "general.downloadsFolder" => view
             .host
             .download_settings(&default_profile(view))
@@ -644,21 +660,18 @@ pub fn description(view: &SettingsWindowView, row: &Row) -> Option<SharedString>
                     .map(|list| list.rows.is_empty())
             })
             .filter(|empty| *empty)
-            .map(|_| {
-                "Extensions you add appear here and in the Extensions menu. Each profile has its own."
-                    .to_owned()
-            }),
-        "general.shareDiagnostics" => Some(
-            "Crashes and anonymous usage stats. Never sites, searches, or tabs.".to_owned(),
-        ),
+            .map(|_| "No extensions in this profile yet.".to_owned()),
+        "general.shareDiagnostics" => {
+            Some("Crashes and anonymous usage stats. Never sites, searches, or tabs.".to_owned())
+        }
         "general.engineMode" => Some(crate::settings::engines::mode_footer(view)),
-        "general.openAtLogin" if view.login.is_some_and(|login| login.needs_approval) => Some(
-            if cfg!(windows) {
+        "general.openAtLogin" if view.login.is_some_and(|login| login.needs_approval) => {
+            Some(if cfg!(windows) {
                 "Allow it in Windows Settings › Apps › Startup.".to_owned()
             } else {
                 "Allow it in System Settings › General › Login Items.".to_owned()
-            },
-        ),
+            })
+        }
         "profiles.icon"
         | "profiles.syncThisProfile"
         | "profiles.clearBrowsingData"
@@ -2679,7 +2692,9 @@ fn shortcut_list(view: &SettingsWindowView) -> AnyElement {
                 .mt(px(16.))
                 .text_size(px(crate::primitives::tokens::type_size::caption()))
                 .text_color(p.text_tertiary)
-                .child(crate::i18n::t("To use a mouse button, click a shortcut, then press the middle button or a side button.")),
+                .child(crate::i18n::t(
+                    "Select a shortcut, then press the middle or side mouse button.",
+                )),
         )
         .when(shown.indices.is_empty(), |this| {
             this.child(
@@ -2691,7 +2706,11 @@ fn shortcut_list(view: &SettingsWindowView) -> AnyElement {
                     .gap(px(6.))
                     .text_color(p.text_secondary)
                     .child(icon(Icon::Search, 22., p.text_tertiary))
-                    .child(div().text_size(px(crate::primitives::tokens::type_size::body())).child(crate::i18n::t("No matching commands"))),
+                    .child(
+                        div()
+                            .text_size(px(crate::primitives::tokens::type_size::body()))
+                            .child(crate::i18n::t("No matching commands")),
+                    ),
             )
         })
         .child(
@@ -3415,7 +3434,7 @@ pub fn kept_site_sheet(view: &SettingsWindowView, error: Option<&'static str>) -
         .child(dialog_title(
             "Add Site",
             Some(SharedString::new_static(
-                "Sites you add will always stay active and memory won't be freed up from them.",
+                "Tabs from this site stay active and keep using memory.",
             )),
             None,
             &p,
@@ -3744,7 +3763,7 @@ pub fn plan(settings: &Settings, system: &rows::System, pane: Pane) -> Vec<Plann
 fn section_detail(title: &str) -> Option<&'static str> {
     match title {
         "All profiles" => Some(
-            "Each profile keeps its own history, logins, cookies and extensions, unless it was created to share another's data.",
+            "Profiles keep history, logins, cookies and extensions separate unless you set them up to share data.",
         ),
         _ => None,
     }

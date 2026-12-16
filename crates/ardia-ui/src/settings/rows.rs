@@ -583,9 +583,9 @@ const SWITCHER_ORDERS: Cards = &[
     (
         "recent",
         "Recent tabs",
-        "Most recently used first; let go to switch, like Arc and Dia.",
+        "Most recent first. Release the keys to switch tabs.",
     ),
-    ("inOrder", "In order", "Down the tab list, like Chrome."),
+    ("inOrder", "In order", "Follow the tab order."),
 ];
 const SWITCHER_VIEWS: Cards = &[
     ("thumbnails", "Page previews", "A row of page pictures."),
@@ -602,7 +602,7 @@ pub const AFTER_CLOSING_DOWN: Cards = &[
     (
         "previouslyActive",
         "Previously active tab",
-        "Goes back to the tab you used before, like Arc.",
+        "Return to the last tab you used.",
     ),
 ];
 pub const AFTER_CLOSING_ACROSS: Cards = &[
@@ -619,7 +619,7 @@ pub const AFTER_CLOSING_ACROSS: Cards = &[
     (
         "previouslyActive",
         "Previously active tab",
-        "Goes back to the tab you used before, like Arc.",
+        "Return to the last tab you used.",
     ),
 ];
 const ADDRESS_BAR: Cards = &[
@@ -640,11 +640,7 @@ pub const COMMAND_BAR_PLACES: Cards = &[
         "At the address",
         "Opens where the address is, like Chrome.",
     ),
-    (
-        "centred",
-        "In the center",
-        "Floats over the page, like Arc.",
-    ),
+    ("centred", "In the center", "Floats over the page."),
 ];
 const ADDRESS_BAR_BUTTONS: Options = &[("hover", "Show on hover"), ("always", "Always show")];
 const MINIMALISM_PINNED_ICONS: Options = &[("letters", "Letters"), ("logos", "Site Logos")];
@@ -720,7 +716,6 @@ const SUGGEST: Options = &[
 
 pub const ROWS: &[Row] = &[
     row("general.defaultBrowser", General, "Default browser", "Default browser", Button("Set Ardia as Default", Act::Command("settings:makeDefaultBrowser")))
-        .says("Make Ardia your default browser.")
         .keys("default set as default links")
         .when(When::NotDefaultBrowser, ""),
     row("general.language", General, "Language", "Language", Popup("language", LANGUAGES))
@@ -730,7 +725,7 @@ pub const ROWS: &[Row] = &[
         .keys("startup launch login items boot")
         .when(When::LoginItems, ""),
     row("general.windowsAndTabs", General, "Startup and quitting", "When Ardia quits", Control::Custom(C::RestoreSession))
-        .says("What you see the next time you open it. Keep tabs unloaded opens a new tab and loads the others only when you click them. Closed windows stay in History › Recently Closed.")
+        .says("With Keep tabs unloaded, Ardia starts on a new tab. Other tabs load when you select them. Find closed windows in History › Recently Closed.")
         .keys("restore session reopen preserve tabs start fresh windows and tabs launch startup keep tabs unloaded asleep sleeping"),
     row("general.askBefore", General, "Startup and quitting", "Ask before", Checklist(ASK_BEFORE))
         .explains("Ardia asks before doing any of these.")
@@ -739,7 +734,6 @@ pub const ROWS: &[Row] = &[
         .keys("engine mode only just chromium only webkit only safari automatic always webkit limitations limitations not supported unsupported passkeys security keys picture in picture client hints midi casting chromecast chrome.debugger webrequest removeparam about engines how automatic works")
         .when(When::WebKitOffered, ""),
     row("general.downloadsFolder", General, "Downloads", "Downloads folder", Control::Custom(C::DownloadsFolder))
-        .says("Where downloaded files are saved.")
         .keys("download location save to path folder")
         .when(When::SharedDownloads, "Turn off Separate folder for each profile to set one folder here"),
     row("general.separateDownloadFolders", General, "Downloads", "Separate folder for each profile", Control::Custom(C::SeparateDownloads))
@@ -763,7 +757,6 @@ pub const ROWS: &[Row] = &[
         .keys("icloud drive dropbox folder")
         .when(When::SyncOn, "Turn on Sync to use this"),
     row("general.whatSyncs", General, "Sync", "What syncs", Control::Custom(C::SyncSectionPart))
-        .says("What to sync.")
         .keys("unpinned tabs regular tabs today tabs arc spaces tabs on every mac same tabs continue on another mac sync all open tabs open tabs data types")
         .when(When::SyncOn, "Turn on Sync to use this"),
     row("general.syncDevices", General, "Sync", "Devices", Control::Custom(C::SyncSectionPart))
@@ -792,7 +785,7 @@ pub const ROWS: &[Row] = &[
         .explains("Run setup again, starting from your current settings.")
         .keys("onboarding setup redo welcome start over walkthrough first run"),
     row("profiles.profiles", Profiles, "Profiles", "Profiles", Control::Custom(C::ProfileBar))
-        .explains("Pick one to edit it; drag to reorder. ⌃1–⌃9 switch.")
+        .explains("Drag profiles to reorder them. Press ⌃1–⌃9 to switch profiles.")
         .keys("create profile new profile delete profile reorder work personal drag switch profiles profile settings"),
     row("profiles.name", Profiles, "This profile", "Name", Control::Custom(C::ProfileName))
         .keys("profile name rename"),
@@ -805,7 +798,7 @@ pub const ROWS: &[Row] = &[
         .keys("download location save to folder")
         .when(When::SeparateDownloads, "Turn on Separate folder for each profile in General"),
     row("profiles.preloadPages", Profiles, "This profile", "Preload pages", Control::Custom(C::ProfileFlag(Flag::PreloadPages)))
-        .explains("Links open faster, but pages you may never visit are fetched too.")
+        .explains("Links open faster. Ardia may also load pages you never visit.")
         .keys("preload prerender preconnect prefetch speed faster"),
     row("profiles.siteSettings", Profiles, "This profile", "Site settings", Link(Act::Command(crate::settings::subpages::OPEN_SITES)))
         .says("Permissions, autoplay, notifications and zoom.")
@@ -878,21 +871,19 @@ pub const ROWS: &[Row] = &[
         .explains("A dot for each profile, or its icon if you gave it one.")
         .keys("dots pager profile switcher page dots sidebar footer hide show profile dots spaces space icons profile dots switcher emoji symbol arc profile icons"),
     row("profiles.mouseButtonsSwitchProfiles", Profiles, "All profiles", "Switch profiles with the mouse's back and forward buttons", Toggle("mouseButtonsSwitchProfiles"))
-        .explains("Over the sidebar. Over the page they still go back and forward.")
+        .explains("Works over the sidebar. Over a page, the buttons still go back and forward.")
         .keys("mouse mouse buttons side buttons back button forward button button 4 button 5 thumb buttons next profile previous profile spaces switch spaces arc logitech mx master"),
     row("profiles.shareTopApps", Profiles, "All profiles", "Share Top Apps", Note)
         .keys("pinned tabs favorites essentials spaces shared"),
     row("profiles.spacesFollowAppearance", Profiles, "All profiles", "Profile colors follow the theme", Toggle("spacesFollowAppearance"))
-        .explains("Every profile follows this, whatever its theme says.")
+        .explains("Overrides each profile’s theme setting.")
         .keys("space profile theme arc theme follow system profile themes follow this appearance"),
     row("tabs.layout", Tabs, "Layout", "Tab layout", Control::Custom(C::TabLayout))
-        .says("In the sidebar or across the top.")
         .keys("vertical tabs horizontal tabs top tabs sidebar"),
     row("tabs.autoHideTabs", Tabs, "Layout", "Auto-hide tabs", Toggle("autoHideTabs"))
         .explains("Tabs slide away until you point at the edge.")
         .keys("hide tabs hide sidebar show sidebar toggle sidebar sidebar shortcut cmd s hide tab bar tab strip top tabs focus mode full screen zen window edge slide"),
     row("tabs.sidebarSide", Tabs, "Layout", "Sidebar position", Segmented("sidebarSide", SIDEBAR_SIDES))
-        .says("Left, like Dia, or right, like Arc.")
         .keys("right left side position flip mirror sidebar on the right right sidebar arc")
         .when(When::Sidebar, ""),
     row("tabs.buttons", Tabs, "Layout", "Buttons", Control::Custom(C::Buttons))
@@ -906,26 +897,27 @@ pub const ROWS: &[Row] = &[
         .says("Scrolling down shrinks the toolbar to a thin strip.")
         .keys("hide toolbar auto hide toolbar toolbar hides address bar hides collapse compact scroll shrink shrinking"),
     row("tabs.badges", Tabs, "Tabs and Top Apps", "Badges", Control::Custom(C::Badges))
-        .explains("Unread counts on tabs, and playing or muted on Top Apps.")
+        .explains("Show unread counts on tabs and audio status on Top Apps.")
         .keys("unread badge badges bubble count notification notifications dot red gmail inbox messages arc show unread counts on tabs pinned tiles favorites indicators speaker audio muted playing tab status"),
+    row("tabs.teamsPresence", Tabs, "Tabs and Top Apps", "Show my Teams status on Top Apps", Toggle("showTeamsPresence"))
+        .explains("Keep Teams open as a Top App to see your status.")
+        .keys("teams microsoft presence availability status badge indicator"),
     row("tabs.sleepingTabs", Tabs, "Tabs and Top Apps", "Sleeping and unloaded tabs", Control::Custom(C::SleepingTabs))
-        .says("How tabs whose page isn't loaded look.")
         .keys("unloaded asleep sleeping discarded dim grey gray inactive fade icons of unloaded tabs strikethrough strike line through crossed out memory saver strike through sleeping tabs fade faded title fade titles"),
     row("tabs.pinnedTabsReopenAtPinnedUrl", Tabs, "Tabs and Top Apps", "Reopen closed pinned tabs at their pinned URL", Toggle("pinnedTabsReopenAtPinnedUrl"))
-        .explains("Off, a pinned tab you close comes back on the last page it showed. A pinned tab's Customize menu changes it for that tab.")
+        .explains("When off, pinned tabs reopen on the last page you visited. Use Customize to change this for one tab.")
         .keys("pinned pinned url home reset reopen closed close cmd w last page last visited remember restore original url top apps arc dia"),
     row("tabs.closedTopAppTiles", Tabs, "Tabs and Top Apps", "Draw tiles for closed Top Apps", Toggle("closedTopAppTiles"))
-        .explains("Off, Top Apps that aren't open show a faded icon.")
+        .explains("When off, closed apps appear as dimmed icons.")
         .keys("pinned tiles favorites top apps tile tiles background closed open unloaded faded contrast"),
     row("tabs.balancedTopApps", Tabs, "Tabs and Top Apps", "Grow Top Apps as the sidebar widens", Toggle("balancedTopApps"))
-        .explains("Up to four per row, sized to the sidebar, like Arc.")
+        .explains("Up to four apps per row.")
         .keys("pinned tiles favorites grid columns rows arc")
         .when(When::Sidebar, ""),
     row("tabs.topAppFolders", Tabs, "Tabs and Top Apps", "Make folders in Top Apps", Toggle("topAppFolders"))
-        .explains("Hold one Top App over another to make a folder.")
+        .explains("Drag one app onto another and hold to create a folder.")
         .keys("folder folders top apps pinned tiles favorites group tile folder stack"),
     row("tabs.tabHold", Tabs, "Tabs and Top Apps", "Holding a tab over another tab", Popup("tabHold", TAB_HOLD))
-        .says("Hold a dragged tab on another tab for a moment.")
         .keys("hold hover long hover rest drag drop group tab group make a group split split view side by side"),
     row("tabs.tabReorderHaptics", Tabs, "Tabs and Top Apps", "Haptic feedback when reordering tabs", Toggle("tabReorderHaptics"))
         .says("The trackpad ticks as a dragged tab moves to a new place or over another window.")
@@ -938,7 +930,7 @@ pub const ROWS: &[Row] = &[
         .says("Rest on a tab to see its address and quick actions.")
         .keys("hover hover card popup pop-up tooltip tab actions reset distracting dia"),
     row("tabs.showFullUrlInTabHoverMenu", Tabs, "Tabs and Top Apps", "Show full address in tab hover menu", Toggle("showFullUrlInTabHoverMenu"))
-        .says("Off, it shows only the domain.")
+        .says("When off, only the domain appears.")
         .keys("hover hover card popup url address link domain full url path"),
     row("tabs.autoPictureInPicture", Tabs, "Tabs and Top Apps", "Automatic Picture in Picture", Toggle("autoPictureInPicture"))
         .says("Videos and calls pop out when you switch tabs or leave the window.")
@@ -969,7 +961,7 @@ pub const ROWS: &[Row] = &[
         .explains("They go to the top, just below your pinned tabs.")
         .keys("external links other apps default browser top first left position"),
     row("tabs.shareTabsAcrossWindows", Tabs, "New tabs", "Share tabs across windows", Toggle("shareTabsAcrossWindows"))
-        .explains("Every window shows the same tabs, like Arc.")
+        .explains("All windows show the same tabs.")
         .keys("arc multiple windows same tabs sync windows shared sidebar unpinned"),
     row("tabs.ctrlTab", Tabs, "Switching tabs", "⌃Tab goes to", CardChoice("tabSwitcherOrder", SWITCHER_ORDERS))
         .says("Your most recent tabs first, or the next tab down the list.")
@@ -1018,10 +1010,10 @@ pub const ROWS: &[Row] = &[
         .says("Incognito windows are always dark.")
         .keys("appearance dark mode light mode dark light automatic night system"),
     row("appearance.adaptiveDarkMode", Appearance, "Look", "Adaptive Dark Mode", Toggle("adaptiveDarkMode"))
-        .explains("Adapts light websites to dark when Ardia is in dark mode. Sites with their own dark mode or that ask to stay light stay untouched.")
+        .explains("Darken light sites when Ardia uses dark mode. Sites with their own dark mode or a light-only preference keep their colors.")
         .keys("adaptive dark mode dark websites dark pages force dark dark reader night mode invert darken web content safari color scheme"),
     row("appearance.interfaceStyle", Appearance, "Look", "Interface style", CardChoice("interfaceStyle", STYLES))
-        .says("Glass uses Liquid Glass. Classic is flat, like Dia.")
+        .says("Choose Liquid Glass or a flat interface.")
         .keys("liquid glass glass classic flat translucent transparency glow frosted")
         .when(When::GlassAvailable, ""),
     row("appearance.glassTint", Appearance, "Look", "Glass tint", Control::Custom(C::GlassTint))
@@ -1029,15 +1021,12 @@ pub const ROWS: &[Row] = &[
         .keys("liquid glass tint strength intensity colour color glossy tint amount profile colour theme tint glass with the profile colour")
         .when(When::Glass, "Choose the Glass style to use this"),
     row("appearance.elementOutlines", Appearance, "Look", "Outlines around tiles and fields", Toggle("elementOutlines"))
-        .explains("Off is flatter, like Arc.")
         .keys("outline outlines border borders edge stroke ring flat arc pinned tiles top apps address field clean"),
     row("appearance.extendWebsiteColor", Appearance, "Look", "Extend website color into tab bar", Toggle("extendWebsiteColor"))
         .keys("theme color tint colour"),
     row("appearance.selectedTabGlow", Appearance, "Look", "Glow around the selected tab", Popup("selectedTabGlow", GLOWS))
-        .says("Full is Dia's.")
         .keys("glow shadow halo highlight selected tab active tab"),
     row("appearance.selectedTopApp", Appearance, "Look", "Selected Top App", Popup("selectedTopApp", SELECTED_TOP_APP))
-        .says("How the selected pinned tile looks.")
         .keys("ring outline outlined border fill filled top apps pinned tile pinned tab selected tile active tile white ring classic")
         .when(When::Outlines, ""),
     row("appearance.appIcon", Appearance, "Look", "App Icon", Control::Custom(C::AppIcon))
@@ -1246,11 +1235,11 @@ pub const ROWS: &[Row] = &[
         .keys("seamless swap flash blank reload scroll position same scroll position switch engine switching engines open in webkit open in chromium 3 seconds drawn")
         .when(When::WebKitOffered, ""),
     row("advanced.engineSwitchAsksAboutUnsavedWork", Advanced, "Switching engines", "Ask before reloading a page you've typed in", Toggle("engineSwitchAsksAboutUnsavedWork"))
-        .explains("Switching engines reloads the page, which can lose unsent text.")
+        .explains("Switching engines reloads the page. You may lose unsent text.")
         .keys("unsaved form input confirm warn stay on page switch engine switching engines text you haven't sent lost")
         .when(When::WebKitOffered, ""),
     row("advanced.engineSwitchCarriesSiteData", Advanced, "Switching engines", "Bring sign-ins along", Toggle("engineSwitchCarriesSiteData"))
-        .explains("A switching page takes its cookies along, so you stay signed in.")
+        .explains("Copy cookies when switching engines to stay signed in.")
         .keys("bring sign-ins cookies site data sign in logged out local storage session switch engine separate sign-ins saved data stay signed in")
         .when(When::WebKitOffered, ""),
     row("advanced.webKitFraudWarnings", Advanced, "WebKit pages", "Warn about fraudulent websites", Toggle("webKitFraudWarnings"))
@@ -2161,6 +2150,18 @@ mod tests {
     }
 
     #[test]
+    fn teams_presence_setting_is_searchable() {
+        let settings = Settings::default();
+        for query in ["teams", "microsoft status", "presence"] {
+            assert!(
+                search(query, &settings)
+                    .iter()
+                    .any(|row| row.id == "tabs.teamsPresence")
+            );
+        }
+    }
+
+    #[test]
     fn platform_key_labels_and_sync_section_search() {
         use ardia_state::shortcuts::Platform::{Linux, Mac, Windows};
         let quit = ASK_BEFORE
@@ -2183,7 +2184,7 @@ mod tests {
         );
         assert_eq!(
             keys_for(row("profiles.profiles").description, Windows),
-            "Pick one to edit it; drag to reorder. Alt+1–Alt+9 switch."
+            "Drag profiles to reorder them. Press Alt+1–Alt+9 to switch profiles."
         );
         assert_eq!(
             keys_for(row("advanced.commandScrollZoom").title, Linux),

@@ -600,6 +600,15 @@
   "synced": true
  },
  {
+  "key": "showTeamsPresence",
+  "schema": {
+   "type": "boolean"
+  },
+  "default": true,
+  "writable": true,
+  "synced": true
+ },
+ {
   "key": "showTabHoverMenu",
   "schema": {
    "type": "boolean"
