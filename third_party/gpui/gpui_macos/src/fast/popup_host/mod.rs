@@ -22,6 +22,7 @@
 //! Its panels close with it, and hide while it is miniaturized or not
 //! visible.
 
+pub(crate) mod drag;
 mod input;
 mod room;
 
@@ -103,6 +104,18 @@ struct Panel {
 }
 
 impl gpui::PlatformPopupHost for MacWindow {
+    fn drag_room(&self) -> Option<Bounds<Pixels>> {
+        drag::room(self)
+    }
+
+    fn present_drag(&self, drag: u64, bounds: Bounds<Pixels>, scene: &Scene) {
+        drag::present(self, drag, bounds, scene);
+    }
+
+    fn hide_drag(&self, drag: u64) {
+        drag::hide(drag);
+    }
+
     fn popup_room(&self, at: Point<Pixels>) -> Option<Bounds<Pixels>> {
         let (parent, executor) = {
             let state = self.0.lock();

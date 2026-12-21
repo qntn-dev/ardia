@@ -1878,6 +1878,15 @@ pub fn sidebar_menu_with(
     can_add_shared: bool,
 ) -> Vec<MenuEntry> {
     let active = state.active_tab(window.id.as_str()).is_some();
+    let mut appearance = vec![MenuEntry::submenu(
+        "browserLayout",
+        "Browser Layout",
+        Some(Icon::SidebarLeft),
+        browser_layout_items(state, window),
+    )];
+    if !window.profile_id.is_incognito() && window.kind != WindowKind::Incognito {
+        appearance.push(crate::profiles::menu::edit_theme_item(&window.profile_id));
+    }
     sections(vec![
         vec![
             MenuItem::new("newTab", "New Tab")
@@ -1959,12 +1968,7 @@ pub fn sidebar_menu_with(
             true,
         )])
         .collect(),
-        vec![MenuEntry::submenu(
-            "browserLayout",
-            "Browser Layout",
-            Some(Icon::SidebarLeft),
-            browser_layout_items(state, window),
-        )],
+        appearance,
         vec![
             {
                 let duplicates = crate::sidebar::overflow_menu::duplicate_tabs(state, window);

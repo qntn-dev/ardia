@@ -314,6 +314,7 @@ fn the_sidebar_and_profile_menus_match_the_old_ones(cx: &mut TestAppContext) {
             "Sort Tabs",
             "-",
             "Browser Layout",
+            "Edit Theme…",
             "-",
             "Close Duplicate Tabs",
             "Close All Tabs",
@@ -343,6 +344,31 @@ fn the_incognito_sidebar_menu_has_no_live_folder(cx: &mut TestAppContext) {
     let window = window_of(&browser, &state);
     let sidebar = sidebar_menu(&state, &window);
     assert!(!titles(&sidebar).contains(&"New Live Folder".to_owned()));
+    assert!(find(&sidebar, &["Edit Theme…"]).is_none());
+}
+
+#[gpui::test]
+fn empty_sidebar_menu_opens_the_theme_editor_in_place(cx: &mut TestAppContext) {
+    let browser = Browser::open(cx);
+    super::support::send_and_park(
+        &browser,
+        cx,
+        Msg::Menu(Some((MenuTarget::NewTab, point(px(60.), px(80.))))),
+    );
+    browser.redraw(cx);
+    browser.click(cx, "menu-profile-theme");
+    assert!(browser.bounds(cx, "context-menu").is_none());
+    assert!(browser.bounds(cx, "qube-pad").is_some());
+    let card = browser.bounds(cx, "qube-sheet").unwrap();
+    let sidebar = browser.bounds(cx, "sidebar").unwrap();
+    assert!(
+        (card.left() - sidebar.right() - px(12.)).abs() <= px(1.),
+        "{card:?} {sidebar:?}"
+    );
+    browser.click(cx, "qube-preset-0-2");
+    let state = browser.state();
+    let window = window_of(&browser, &state);
+    assert!(state.profiles[&window.profile_id].theme.is_some());
 }
 
 #[gpui::test]

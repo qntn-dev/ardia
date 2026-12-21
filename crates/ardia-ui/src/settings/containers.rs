@@ -82,7 +82,7 @@ pub fn section(view: &SettingsWindowView, row: &'static Row) -> AnyElement {
                 .py(px(ROW_PAD_Y))
                 .text_size(px(type_size::caption()))
                 .text_color(p.text_secondary)
-                .child("No containers yet. Add one to keep its site data apart.")
+                .child("No containers yet.")
                 .into_any_element(),
         );
     }
@@ -571,7 +571,7 @@ impl SettingsWindowView {
 pub fn clear_container_question(name: &str) -> crate::host::Confirmation {
     crate::host::Confirmation {
         title: format!("Clear data for \u{201c}{name}\u{201d}?"),
-        message: "Sites in this container will forget their cookies, storage, and cached files. Its tabs and your other containers stay as they are.".to_owned(),
+        message: "This deletes the container's cookies, storage, and cached files. Its tabs and your other containers aren't affected.".to_owned(),
         confirm: "Clear Data".to_owned(),
         destructive: true,
     }
@@ -580,7 +580,7 @@ pub fn clear_container_question(name: &str) -> crate::host::Confirmation {
 pub fn remove_container_question(name: &str) -> crate::host::Confirmation {
     crate::host::Confirmation {
         title: format!("Remove \u{201c}{name}\u{201d}?"),
-        message: "Its cookies, storage, and cached files are deleted. Its open tabs stay open with the profile\u{2019}s regular data.".to_owned(),
+        message: "This deletes its cookies, storage, and cached files. Its open tabs stay open and use the profile's regular data.".to_owned(),
         confirm: "Remove Container".to_owned(),
         destructive: true,
     }

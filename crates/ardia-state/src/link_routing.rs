@@ -389,7 +389,7 @@ pub fn preview_link(state: &BrowserState, typed: &str, source: &LinkSource) -> O
             }
         }
         Some(RoutedBy::Fallback) => LinkPreview {
-            title: "Links no rule catches".into(),
+            title: "Links that match no rule".into(),
             detail: lands,
         },
         None => LinkPreview {

@@ -293,14 +293,14 @@ pub fn memory_saver_patch(level: &str) -> Option<SettingsPatch> {
 fn memory_saver_custom_description(settings: &Settings) -> String {
     use ardia_state::settings::{MemorySaverMode, UnloadProfilesAfter};
     let tabs = match settings.memory_saver_mode {
-        MemorySaverMode::Moderate => "Sleeps tabs slowly",
-        MemorySaverMode::Balanced => "Sleeps idle tabs automatically",
-        MemorySaverMode::Maximum => "Sleeps tabs aggressively",
+        MemorySaverMode::Moderate => "Tabs stay awake longest",
+        MemorySaverMode::Balanced => "Idle tabs go to sleep",
+        MemorySaverMode::Maximum => "Tabs go to sleep sooner",
     };
     let load = if settings.load_profiles_when_opened {
-        " Profiles load on open."
+        " Profiles load when you open them."
     } else {
-        " Every profile loads at launch."
+        " All profiles load when Ardia starts."
     };
     let unload = match settings.unload_profiles_after {
         UnloadProfilesAfter::Never => "",
@@ -493,7 +493,7 @@ fn custom_ctrl_tab_note(view: &SettingsWindowView) -> Option<AnyElement> {
                     .line_height(px(crate::primitives::tokens::line_height::caption()))
                     .text_color(p.text_secondary)
                     .child(format!(
-                        "{switch_key} is set to something else in Shortcuts, so these apply to the Tab Switcher's own keys."
+                        "You've changed {switch_key} in Shortcuts. These settings apply to the Tab Switcher's own keys."
                     )),
             )
             .child(
@@ -551,7 +551,7 @@ pub fn description(view: &SettingsWindowView, row: &Row) -> Option<SharedString>
                 top_tabs(&view.state),
             ) =>
         {
-            Some("Genius opens new tabs next to the current one until you choose here.".to_owned())
+            Some("Genius opens new tabs next to the current one. Choose an option here to override that.".to_owned())
         }
         "tabs.openLinksInLittleArdia" => Some(if settings.open_links_in_little_ardia {
             "Links from other apps open in Little Ardia. Press ⌘O to keep the tab in Ardia or close the window to discard it.".to_owned()
@@ -566,11 +566,11 @@ pub fn description(view: &SettingsWindowView, row: &Row) -> Option<SharedString>
             let keys = shortcut_map(view)
                 .primary("toggleSidebar")
                 .map(|shortcut| {
-                    crate::i18n::tf(" {keys} toggles.", &[("keys", &shortcut.format(platform))])
+                    crate::i18n::tf(" Press {keys} to show or hide them.", &[("keys", &shortcut.format(platform))])
                 })
                 .unwrap_or_default();
             Some(crate::i18n::tf(
-                "Tabs slide away until you point at the {edge}.{keys}",
+                "Tabs stay hidden until you point at the {edge}.{keys}",
                 &[
                     (
                         "edge",
@@ -592,7 +592,7 @@ pub fn description(view: &SettingsWindowView, row: &Row) -> Option<SharedString>
                 .primary("toggleMinimalism")
                 .map(|shortcut| {
                     crate::i18n::tf(
-                        " {keys} toggles it.",
+                        " Press {keys} to turn it on or off.",
                         &[("keys", &shortcut.format(platform))],
                     )
                 })
@@ -634,13 +634,13 @@ pub fn description(view: &SettingsWindowView, row: &Row) -> Option<SharedString>
         }),
         "shortcuts.peekModifier" if text_value(settings, "splitLinkModifier") == "alt" => {
             Some(format!(
-                "{} ⌥-click opens a split now: choosing it here moves split view back to ⌥⇧-click.",
+                "{} ⌥-click currently opens split view. If you choose it here, split view moves to ⌥⇧-click.",
                 row.description
             ))
         }
         "shortcuts.splitLinkModifier" if text_value(settings, "peekModifier") == "alt" => {
             Some(format!(
-                "{} ⌥-click peeks now: choosing it here moves Peek back to ⇧-click.",
+                "{} ⌥-click currently opens Peek. If you choose it here, Peek moves to ⇧-click.",
                 row.description
             ))
         }
@@ -1703,13 +1703,13 @@ pub fn tab_strip_modes(
             "simple",
             "Simple",
             format!(
-                "Every tab gets one width and keeps its title. A count beside + opens every tab{keys}."
+                "All tabs have the same width and keep their titles. The count next to + lists every tab{keys}."
             ),
         ),
         (
             "genius",
             "Genius",
-            "Simple, plus: tabs open beside their source, and sleeping tabs fold to icons."
+            "Like Simple, but tabs open next to the tab they came from and sleeping tabs shrink to icons."
                 .to_owned(),
         ),
     ];
@@ -1756,9 +1756,9 @@ fn tab_strip_mode(view: &SettingsWindowView, row: &'static Row) -> AnyElement {
 }
 
 pub const CONTAINER_INDICATORS: [(&str, &str, &str); 3] = [
-    ("tint", "Tint", "The tab takes on the container color."),
-    ("lines", "Lines", "A colored line marks the tab."),
-    ("glossy", "Glossy", "A color sheen fades down the tab."),
+    ("tint", "Tint", ""),
+    ("lines", "Lines", ""),
+    ("glossy", "Glossy", ""),
 ];
 
 fn tab_indicator(view: &SettingsWindowView, row: &'static Row) -> AnyElement {

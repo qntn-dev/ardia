@@ -140,7 +140,7 @@ pub fn dial_angle(dx: f64, dy: f64) -> f64 {
     }) % 360.0
 }
 
-fn hex_of(c: ardia_theme::ThemeColor) -> gpui::Hsla {
+pub(crate) fn hex_of(c: ardia_theme::ThemeColor) -> gpui::Hsla {
     hsla(c.to_rgba())
 }
 
@@ -250,7 +250,7 @@ fn label(text: &'static str, p: &Palette) -> AnyElement {
 }
 
 #[allow(clippy::too_many_arguments)]
-fn track(
+pub(crate) fn track(
     id: SharedString,
     value: f32,
     snap: Option<f64>,
@@ -342,7 +342,7 @@ fn track(
         .into_any_element()
 }
 
-fn amount_bar(value: f32, p: &Palette) -> AnyElement {
+pub(crate) fn amount_bar(value: f32, p: &Palette) -> AnyElement {
     div()
         .relative()
         .h(px(4.))

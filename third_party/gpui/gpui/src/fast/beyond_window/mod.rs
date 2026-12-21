@@ -21,6 +21,7 @@
 //! A window that shows no popup does no more than check an empty table.
 
 pub(crate) mod bands;
+pub(crate) mod drag;
 pub(crate) mod outside_press;
 pub(crate) mod present;
 #[cfg(any(test, feature = "test-support", feature = "bench-support"))]
@@ -53,6 +54,22 @@ pub trait PlatformPopupHost {
 
     /// Hides popup `popup`, given by [`PopupFrame::id`].
     fn hide_popup(&self, popup: u64);
+
+    /// The area of every screen, in window coordinates, when the platform can carry the preview
+    /// of a drag on a surface of its own. `None` draws the preview inside the window.
+    fn drag_room(&self) -> Option<Bounds<Pixels>> {
+        None
+    }
+
+    /// Shows the drag preview `drag` at `bounds`, in window coordinates, on every screen it is on.
+    fn present_drag(&self, drag: u64, bounds: Bounds<Pixels>, scene: &Scene) {
+        let _ = (drag, bounds, scene);
+    }
+
+    /// Hides drag preview `drag`.
+    fn hide_drag(&self, drag: u64) {
+        let _ = drag;
+    }
 
     /// Whether the platform places popups itself, the application knowing
     /// nothing of the screen (Wayland). [`Self::popup_room`] is then not
@@ -412,6 +429,8 @@ struct Popup {
     anchored: Option<AnchoredPlacement>,
     /// How far such a platform placed it from where it was laid out.
     shift: Point<Pixels>,
+    /// It is the preview of the active drag.
+    drag: bool,
 }
 
 /// The [`Window`] field: the popups the window draws and the platform shows.
@@ -489,6 +508,7 @@ impl WindowPopups {
             placed_by_platform,
             anchored: None,
             shift: Point::default(),
+            drag: false,
         });
         self.by_key.insert(key, band);
         Some(band)

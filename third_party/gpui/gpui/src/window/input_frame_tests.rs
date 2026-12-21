@@ -346,3 +346,50 @@ fn a_hitbox_layer_never_matches_another_windows_hitbox(cx: &mut TestAppContext) 
     })
     .unwrap();
 }
+
+struct CountedPreview(Rc<std::cell::RefCell<Vec<crate::WindowId>>>);
+
+impl Render for CountedPreview {
+    fn render(&mut self, window: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        self.0.borrow_mut().push(window.window_handle().window_id());
+        div().size(px(10.))
+    }
+}
+
+#[crate::test]
+fn only_the_window_a_drag_started_in_draws_its_preview(cx: &mut TestAppContext) {
+    let open = |cx: &mut TestAppContext| -> AnyWindowHandle {
+        cx.add_window(|_, _| OccludedDropTarget {
+            dropped: Rc::default(),
+        })
+        .into()
+    };
+    let (source, other) = (open(cx), open(cx));
+    let drawn = Rc::new(std::cell::RefCell::new(Vec::new()));
+    let preview = cx.new(|_| CountedPreview(drawn.clone()));
+    cx.update_window(source, |_, window, cx| {
+        window.draw(cx).clear(cx);
+        press_and_move(window, cx, point(px(25.), px(20.)));
+        cx.active_drag.as_mut().unwrap().view = preview.into();
+    })
+    .unwrap();
+    for window in [other, source, other] {
+        cx.update_window(window, |_, window, cx| {
+            window.refresh();
+            window.draw(cx).clear(cx);
+        })
+        .unwrap();
+    }
+    assert!(!drawn.borrow().is_empty());
+    assert!(
+        drawn
+            .borrow()
+            .iter()
+            .all(|window| *window == source.window_id())
+    );
+    cx.update_window(source, |_, window, cx| {
+        assert!(cx.has_active_drag());
+        release(window, cx, point(px(25.), px(20.)));
+    })
+    .unwrap();
+}

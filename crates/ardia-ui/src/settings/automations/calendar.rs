@@ -403,7 +403,7 @@ pub fn blocks(view: &SettingsWindowView) -> Vec<Block> {
                 view,
                 None,
                 "Active calendars",
-                Some("Meetings from unchecked calendars don't show or alert."),
+                Some("Unchecked calendars don't show meetings or send alerts."),
             ))
             .child(group(&p, lists))
             .into_any_element()

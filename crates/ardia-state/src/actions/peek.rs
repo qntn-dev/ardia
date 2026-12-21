@@ -130,6 +130,120 @@ impl Tx<'_> {
         Ok(())
     }
 
+    pub(super) fn replace_from_peek(
+        &mut self,
+        window: &WindowId,
+        id: &TabId,
+    ) -> Result<(), ActionError> {
+        let w = self.require_window(window)?;
+        let Some(source) = w
+            .chrome
+            .peek
+            .as_ref()
+            .filter(|p| &p.tab_id == id)
+            .and_then(|p| p.source_tab_id.as_ref())
+            .filter(|s| w.tab_ids.contains(s))
+        else {
+            return Ok(());
+        };
+        let old = self.require_tab(source)?;
+        let page = self.require_tab(id)?;
+        if !page.live.peek
+            || page.profile_id != old.profile_id
+            || page.container_id != old.container_id
+            || page.window_id != old.window_id
+        {
+            return Err(ActionError::Invalid("Peek no longer belongs to this tab"));
+        }
+        let split = self.s.split_of(source.as_str()).map(|v| v.id.clone());
+        self.swap_places(source, id);
+        if let Some(split) = split.and_then(|k| Arc::make_mut(&mut self.s.splits).get_mut(&k)) {
+            let origins = &mut Arc::make_mut(split).origins;
+            if let Some(origin) = origins.shift_remove(source) {
+                origins.insert(id.clone(), origin);
+            }
+        }
+        if let Some(t) = self.tab_mut(id) {
+            t.live.peek = false;
+            t.opener_id = old.opener_id.clone();
+            t.link_opener_id = old.link_opener_id.clone();
+            t.close_return_to = old.close_return_to.clone();
+            t.live_item = old.live_item.clone();
+            t.custom_title = old.custom_title.clone();
+            t.custom_icon = old.custom_icon.clone();
+            t.tile_letters = old.tile_letters.clone();
+            t.reopen_at_pinned_url = old.reopen_at_pinned_url;
+            t.muted = old.muted;
+            t.created_at = old.created_at;
+        }
+        let retarget = |slot: &mut Option<TabId>| {
+            if slot.as_ref() == Some(source) {
+                *slot = Some(id.clone());
+            }
+        };
+        if let Some(win) = self.window_mut(window) {
+            win.chrome.peek = None;
+            for slot in win
+                .chrome
+                .selection
+                .iter_mut()
+                .chain(win.chrome.strip_returns.values_mut())
+                .chain(win.active_tab_ids.values_mut())
+            {
+                if slot == source {
+                    *slot = id.clone();
+                }
+            }
+            retarget(&mut win.chrome.selection_anchor);
+        }
+        let related: Vec<_> = self
+            .s
+            .tabs
+            .values()
+            .filter(|t| {
+                [&t.opener_id, &t.link_opener_id, &t.close_return_to]
+                    .iter()
+                    .any(|v| v.as_ref() == Some(source))
+            })
+            .map(|t| t.id.clone())
+            .collect();
+        for other in related {
+            if let Some(t) = self.tab_mut(&other) {
+                retarget(&mut t.opener_id);
+                retarget(&mut t.link_opener_id);
+                retarget(&mut t.close_return_to);
+            }
+        }
+        let groups: Vec<_> = self
+            .s
+            .groups
+            .values()
+            .filter(|g| {
+                g.pinned_opener_id.as_ref() == Some(source)
+                    || g.shown_tab_ids
+                        .as_ref()
+                        .is_some_and(|ids| ids.contains(source))
+            })
+            .map(|g| g.id.clone())
+            .collect();
+        for key in groups {
+            if let Some(g) = self.group_mut(&key) {
+                retarget(&mut g.pinned_opener_id);
+                for slot in g.shown_tab_ids.iter_mut().flatten() {
+                    if slot == source {
+                        *slot = id.clone();
+                    }
+                }
+            }
+        }
+        Arc::make_mut(&mut self.s.tabs).shift_remove(source);
+        self.note_tab(source, Topics::TABS, false);
+        self.note_window(window, Topics::CHROME);
+        self.activate_in_place(id);
+        self.out.tab = Some(id.clone());
+        Ok(())
+    }
+
     pub(super) fn promote_peek(
         &mut self,
         window: &WindowId,

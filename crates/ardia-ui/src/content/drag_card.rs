@@ -18,7 +18,7 @@ pub const CARD_RADIUS: f32 = 4.0;
 pub const CARD_RIM: f32 = 0.5;
 pub const CARD_RIM_ALPHA: f32 = 0.3;
 pub const PILL_HOLD: Duration = Duration::from_millis(30);
-pub const CARD_MORPH: Duration = Duration::from_millis(60);
+pub const CARD_MORPH: Duration = Duration::from_millis(120);
 const CARD_SHADOW: (f32, f32, f32) = (0.35, 16.0, 6.0);
 const PLACEHOLDER_ICON: f32 = 64.0;
 const PLACEHOLDER_TOP: f32 = 42.0;
@@ -118,15 +118,36 @@ pub fn card_fit(window: [f32; 2]) -> f32 {
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct CardMotion {
     shown_at: Option<Instant>,
+    leaving: Option<(f32, Instant)>,
 }
 
 impl CardMotion {
     pub fn aim(&mut self, wanted: bool, now: Instant) {
         match (wanted, self.shown_at) {
-            (true, None) => self.shown_at = Some(now),
-            (false, Some(_)) => self.shown_at = None,
+            (true, None) => {
+                let back = self.progress(now).filter(|progress| *progress > 0.0);
+                self.leaving = None;
+                self.shown_at = Some(back.map_or(now, |progress| {
+                    let t = 1.0 - (1.0 - progress).cbrt();
+                    now.checked_sub(PILL_HOLD + CARD_MORPH.mul_f32(t))
+                        .unwrap_or(now)
+                }));
+            }
+            (false, Some(_)) => {
+                self.leaving = self
+                    .progress(now)
+                    .filter(|progress| *progress > 0.0)
+                    .map(|progress| (progress, now));
+                self.shown_at = None;
+            }
             _ => {}
         }
+    }
+
+    fn shrinking(&self, now: Instant) -> Option<f32> {
+        let (from, since) = self.leaving?;
+        let t = now.saturating_duration_since(since).as_secs_f32() / CARD_MORPH.as_secs_f32();
+        (t < 1.0).then(|| from * (1.0 - t).powi(3))
     }
 
     pub fn shown(&self) -> bool {
@@ -134,7 +155,9 @@ impl CardMotion {
     }
 
     pub fn progress(&self, now: Instant) -> Option<f32> {
-        let at = self.shown_at?;
+        let Some(at) = self.shown_at else {
+            return self.shrinking(now);
+        };
         let since = now.saturating_duration_since(at);
         if since < PILL_HOLD {
             return Some(0.0);
@@ -150,6 +173,7 @@ impl CardMotion {
     pub fn moving(&self, now: Instant) -> bool {
         self.shown_at
             .is_some_and(|at| now.saturating_duration_since(at) < PILL_HOLD + CARD_MORPH)
+            || self.shrinking(now).is_some()
     }
 }
 
@@ -284,22 +308,33 @@ mod tests {
     }
 
     #[test]
-    fn the_pill_holds_thirty_ms_then_grows_into_the_card_in_sixty() {
+    fn the_pill_holds_thirty_ms_then_grows_into_the_card_and_back() {
         let now = Instant::now();
         let mut motion = CardMotion::default();
         assert_eq!(motion.progress(now), None);
         motion.aim(true, now);
         assert_eq!(motion.progress(now + Duration::from_millis(20)), Some(0.0));
         let mid = motion
-            .progress(now + Duration::from_millis(60))
+            .progress(now + Duration::from_millis(90))
             .expect("showing");
         assert!(mid > 0.5 && mid < 1.0, "{mid}");
-        assert_eq!(motion.progress(now + Duration::from_millis(95)), Some(1.0));
-        assert!(!motion.moving(now + Duration::from_millis(95)));
+        assert_eq!(motion.progress(now + Duration::from_millis(155)), Some(1.0));
+        assert!(!motion.moving(now + Duration::from_millis(155)));
         motion.aim(true, now + Duration::from_millis(200));
         assert_eq!(motion.progress(now + Duration::from_millis(200)), Some(1.0));
         motion.aim(false, now + Duration::from_millis(300));
-        assert_eq!(motion.progress(now + Duration::from_millis(300)), None);
+        assert_eq!(motion.progress(now + Duration::from_millis(300)), Some(1.0));
+        let half = motion
+            .progress(now + Duration::from_millis(340))
+            .expect("shrinking");
+        assert!(half > 0.1 && half < 0.9, "{half}");
+        motion.aim(true, now + Duration::from_millis(340));
+        let turned = motion
+            .progress(now + Duration::from_millis(340))
+            .expect("growing again");
+        assert!((turned - half).abs() < 0.02, "{half} {turned}");
+        motion.aim(false, now + Duration::from_millis(340));
+        assert_eq!(motion.progress(now + Duration::from_millis(461)), None);
     }
 
     #[test]

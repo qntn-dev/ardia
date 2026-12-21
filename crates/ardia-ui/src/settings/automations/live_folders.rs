@@ -22,12 +22,12 @@ pub const PR_OPTIONS: [(&str, &str, &str); 2] = [
     (
         "groupStacks",
         "Group stacked pull requests",
-        "Pull requests based on each other's branches sit together under one row.",
+        "Groups pull requests based on each other's branches in one row.",
     ),
     (
         "showCompleted",
         "Show completed pull requests",
-        "Merged, closed and reviewed pull requests stay listed for a day under Completed.",
+        "Merged, closed and reviewed pull requests stay under Completed for a day.",
     ),
 ];
 
@@ -497,7 +497,7 @@ pub fn blocks(view: &SettingsWindowView) -> Vec<Block> {
                 view,
                 Some("automations.liveFolders"),
                 "Live folders",
-                Some("Right-click the sidebar and choose New Live Folder."),
+                Some("To add one, right-click the sidebar and choose New Live Folder."),
             ),
         ),
         block(vec![], folders_element),

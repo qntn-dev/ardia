@@ -1,3 +1,4 @@
+mod qube;
 use std::sync::Arc;
 
 use ardia_state::{Action, ProfileId, ProfilePatch, WindowId};
@@ -34,6 +35,7 @@ pub enum PeopleMsg {
     CreateProfile,
     CreateProfileMovingTabs(Vec<ardia_state::TabId>),
     Rename(ProfileId),
+    EditTheme(ProfileId),
     OpenIconPicker {
         profile: ProfileId,
         place: ProfilePlace,
@@ -71,6 +73,7 @@ pub struct PeopleLayer {
     create: Option<CreateSheet>,
     rename: Option<RenameSheet>,
     picker: Option<Picker>,
+    theme: Option<qube::Editor>,
     opener: Option<gpui::FocusHandle>,
 }
 
@@ -95,6 +98,7 @@ impl PeopleLayer {
             create: None,
             rename: None,
             picker: None,
+            theme: None,
             opener: None,
         }
     }
@@ -108,7 +112,10 @@ impl PeopleLayer {
     }
 
     pub fn is_open(&self) -> bool {
-        self.create.is_some() || self.rename.is_some() || self.picker.is_some()
+        self.create.is_some()
+            || self.rename.is_some()
+            || self.picker.is_some()
+            || self.theme.is_some()
     }
 
     pub fn creating(&self) -> bool {
@@ -140,6 +147,16 @@ impl PeopleLayer {
         match msg {
             PeopleMsg::CreateProfile => self.open_create(Vec::new(), window, cx),
             PeopleMsg::CreateProfileMovingTabs(tabs) => self.open_create(tabs, window, cx),
+            PeopleMsg::EditTheme(profile) => {
+                self.remember_opener(window, cx);
+                self.close(cx);
+                self.theme = crate::settings::theme_section::ThemeTarget::from_state(
+                    &self.host.store().snapshot(),
+                    &profile,
+                    crate::look::system_dark(window.appearance()),
+                )
+                .map(qube::Editor::new);
+            }
             PeopleMsg::Rename(profile) => self.open_rename(profile, window, cx),
             PeopleMsg::OpenIconPicker { profile, place } => {
                 self.open_picker(profile, place, window, cx)
@@ -152,6 +169,7 @@ impl PeopleLayer {
     }
 
     pub fn close(&mut self, cx: &mut Context<Self>) {
+        self.theme = None;
         self.create = None;
         self.rename = None;
         self.picker = None;
@@ -789,6 +807,11 @@ impl Render for PeopleLayer {
                 .id("people-layer")
                 .absolute()
                 .inset_0()
+                .children(
+                    self.theme
+                        .as_ref()
+                        .map(|e| self.theme_card(e, &p, window, cx)),
+                )
                 .children(create)
                 .children(rename)
                 .children(picker),

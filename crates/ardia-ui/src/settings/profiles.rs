@@ -121,7 +121,7 @@ pub fn description(view: &SettingsWindowView, id: &str) -> Option<String> {
     match id {
         "profiles.icon" => Some(icon_title(state.profile(profile.as_str())?.icon.as_deref())),
         "profiles.syncThisProfile" if sharing => Some(
-            "Its tabs sync here; the data it shares syncs with the profile that owns it."
+            "Its tabs sync from here. Shared data syncs with the profile that owns it."
                 .to_owned(),
         ),
         "profiles.clearBrowsingData" => Some(if sharing {
@@ -139,9 +139,9 @@ pub fn description(view: &SettingsWindowView, id: &str) -> Option<String> {
         }),
         "profiles.shareTopApps" => Some(
             if profile_circles::data_sharing_profile_ids(state).is_empty() {
-                "For profiles that share data with another. None do yet.".to_owned()
+                "Only for profiles that share data. None do yet.".to_owned()
             } else {
-                "For profiles that share data: the same Top Apps, one live page each.".to_owned()
+                "Profiles that share data can show the same Top Apps, with one live page for each app.".to_owned()
             },
         ),
         _ => None,
@@ -324,7 +324,7 @@ pub fn shared_data_rows(view: &SettingsWindowView) -> Vec<AnyElement> {
         Some(color_stack(&colors, p.dark)),
         SharedString::new_static("Shared data"),
         Some(format!(
-            "{} share Cookies, Passwords, Extensions, Bookmarks, and History. Each keeps its own tabs.",
+            "{} share cookies, passwords, extensions, bookmarks and history. Each keeps its own tabs.",
             list_of(&names, "and")
         )),
         None,
@@ -400,7 +400,7 @@ pub fn sync_tab_rows(view: &SettingsWindowView) -> Vec<AnyElement> {
         None,
         SharedString::new_static("Sync All Open Tabs"),
         Some(
-            "Every open tab in this profile, not just pinned ones, is the same on all your Macs."
+            "Syncs every open tab in this profile, not just pinned ones."
                 .to_owned(),
         ),
         Some(toggle),

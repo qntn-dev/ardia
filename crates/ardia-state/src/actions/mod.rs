@@ -897,6 +897,7 @@ impl<'a> Tx<'a> {
                 .map(|_| ()),
             Action::ClosePeek { window } => self.close_peek(&window),
             Action::PromotePeek { window } => self.promote_peek(&window, false).map(|_| ()),
+            Action::ReplaceFromPeek { window, peek } => self.replace_from_peek(&window, &peek),
             Action::PromotePeekBehind { window } => self.promote_peek(&window, true).map(|_| ()),
             Action::PushToast { window, toast } => self.push_toast(window, toast),
             Action::DismissToast { window, id } => self.dismiss_toast(window, id),

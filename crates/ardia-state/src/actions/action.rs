@@ -561,6 +561,10 @@ pub enum Action {
     PromotePeek {
         window: WindowId,
     },
+    ReplaceFromPeek {
+        window: WindowId,
+        peek: TabId,
+    },
     PromotePeekBehind {
         window: WindowId,
     },

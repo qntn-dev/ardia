@@ -4919,6 +4919,16 @@ impl Window {
         self.platform_window.bounds()
     }
 
+    /// The top left of the window's content in one coordinate space shared by every display.
+    pub fn desktop_origin(&self) -> Point<Pixels> {
+        self.platform_window.desktop_origin()
+    }
+
+    /// Every screen's frame in the space of [`Self::desktop_origin`]. Empty when unknown.
+    pub fn desktop_screens(&self) -> Vec<Bounds<Pixels>> {
+        self.platform_window.desktop_screens()
+    }
+
     /// Returns the regions of this window obscured by system UI and the keyboard.
     pub fn insets(&self) -> WindowInsets {
         self.platform_window.insets()
@@ -6385,6 +6395,7 @@ impl Window {
 
         let mut prompt_element = None;
         let mut active_drag_element = None;
+        let mut active_drag_beyond = Default::default();
         let mut tooltip_element = None;
         if let Some(prompt) = self.prompt.take() {
             let mut element = prompt.view.any_view().into_any_element();
@@ -6396,11 +6407,16 @@ impl Window {
             element.prepaint_as_root(Point::default(), root_size.into(), self, cx);
             prompt_element = Some(element);
             self.prompt = Some(prompt);
-        } else if let Some(active_drag) = cx.active_drag.take() {
+        } else if let Some(active_drag) = cx.active_drag.take_if(|drag| {
+            drag.source_window
+                .is_none_or(|source| source == self.handle.window_id())
+        }) {
             let mut element = active_drag.view.clone().into_any_element();
             let offset = self.mouse_position() - active_drag.cursor_offset;
             let preview_hitboxes_start = self.next_frame.hitboxes.len();
+            active_drag_beyond = crate::fast::beyond_window::drag::begin_prepaint(self);
             element.prepaint_as_root(offset, AvailableSpace::min_size(), self, cx);
+            crate::fast::beyond_window::finish_deferred(self);
             self.next_frame.drag_preview_hitboxes =
                 preview_hitboxes_start..self.next_frame.hitboxes.len();
             active_drag_element = Some(element);
@@ -6428,7 +6444,9 @@ impl Window {
         if let Some(mut prompt_element) = prompt_element {
             prompt_element.paint(self, cx);
         } else if let Some(mut drag_element) = active_drag_element {
+            crate::fast::beyond_window::begin_paint(self, active_drag_beyond);
             drag_element.paint(self, cx);
+            crate::fast::beyond_window::finish_deferred(self);
         } else if let Some(mut prepared) = tooltip_element {
             if self
                 .next_frame
@@ -10052,6 +10070,7 @@ impl Window {
                             cursor_style: None,
                             external_payload_source: None,
                             external_payload_over_native_views: false,
+                            source_window: None,
                         });
                     }
                     PlatformInput::MouseMove(MouseMoveEvent {

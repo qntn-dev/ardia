@@ -858,7 +858,7 @@ pub const VIEW_DATA: &str = "View My Data";
 pub const VIEW_DATA_DETAIL: &str = view_data_detail(crate::platform_copy::PLATFORM);
 pub const EXPORT_FAILED: &str = "Couldn't save your data";
 pub const NO_ID: &str = "No anonymous ID yet";
-pub const NO_ID_DETAIL: &str = "One is made the first time you share or send a problem report.";
+pub const NO_ID_DETAIL: &str = "Ardia creates one the first time you share data or send a problem report.";
 pub const RESET_ID: &str = "Reset My Anonymous ID";
 pub const RESET_TITLE: &str = "Reset your anonymous ID?";
 pub const RESET_BODY: &str = reset_body(crate::platform_copy::PLATFORM);
@@ -866,13 +866,13 @@ pub const RESET_BODY: &str = reset_body(crate::platform_copy::PLATFORM);
 pub const fn daily_count_short(platform: Platform) -> &'static str {
     match platform {
         Platform::Mac => {
-            "Either way, Ardia sends one anonymous “opened today” count a day, with its version and macOS version and no persistent ID."
+            "Even with sharing off, Ardia sends one anonymous “opened today” count a day. It includes the Ardia and macOS versions, but no persistent ID."
         }
         Platform::Windows => {
-            "Either way, Ardia sends one anonymous “opened today” count a day, with its version, that it runs on Windows, and no OS version or persistent ID."
+            "Even with sharing off, Ardia sends one anonymous “opened today” count a day. It includes the Ardia version and that it runs on Windows, but no OS version or persistent ID."
         }
         Platform::Linux => {
-            "Either way, Ardia sends one anonymous “opened today” count a day, with its version, that it runs on Linux, and no OS version or persistent ID."
+            "Even with sharing off, Ardia sends one anonymous “opened today” count a day. It includes the Ardia version and that it runs on Linux, but no OS version or persistent ID."
         }
     }
 }
@@ -1027,7 +1027,7 @@ pub struct ControlApprovals {
     pub doorbell: bool,
 }
 
-pub const ALLOWED_PROGRAMS_BASE: &str = "A program that isn't part of Ardia asks before it can control Ardia. The ones you allowed for 30 minutes or always are listed here.";
+pub const ALLOWED_PROGRAMS_BASE: &str = "Programs that aren't part of Ardia must ask before they can control it. The ones you allow for 30 minutes or always are listed here.";
 
 pub fn control_approvals_of(value: &Value) -> ControlApprovals {
     ControlApprovals {
@@ -1076,7 +1076,7 @@ pub fn allowed_programs_note(approvals: &ControlApprovals) -> Option<String> {
         ));
     }
     if approvals.approvals.is_empty() {
-        return Some(format!("{ALLOWED_PROGRAMS_BASE} You haven't allowed any."));
+        return Some(format!("{ALLOWED_PROGRAMS_BASE} None allowed yet."));
     }
     None
 }
@@ -1389,7 +1389,7 @@ mod tests {
         assert_eq!(allowed_programs_note(&read), None);
         let none = control_approvals_of(&json!({"approvals": []}));
         assert!(
-            allowed_programs_note(&none).is_some_and(|n| n.ends_with("You haven't allowed any."))
+            allowed_programs_note(&none).is_some_and(|n| n.ends_with("None allowed yet."))
         );
         let open = control_approvals_of(&json!({"approvals": [], "doorbell": false}));
         assert!(allowed_programs_note(&open).is_some_and(|n| n.ends_with("without asking.")));

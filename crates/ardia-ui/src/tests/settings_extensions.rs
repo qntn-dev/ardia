@@ -596,7 +596,7 @@ fn my_filters_size_notes_name_the_limit() {
     assert!(my_filters_too_long().contains("256 KB"));
     assert!(
         my_filters_oversized(300 * 1024)
-            .starts_with("Your filters are 300 KB, more than the 256 KB")
+            .starts_with("Your filters are 300 KB. They still work, but Settings can only edit up to 256 KB.")
     );
 }
 

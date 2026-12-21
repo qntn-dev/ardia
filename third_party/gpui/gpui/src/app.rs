@@ -4401,6 +4401,10 @@ pub struct AnyDrag {
     /// Whether the drag is handed to the platform as soon as the pointer is over a native view,
     /// not only when it leaves the window. Set for file drags.
     pub external_payload_over_native_views: bool,
+
+    /// The window the drag started in, the only one that draws its view. `None` for a drag that
+    /// came in from another application.
+    pub source_window: Option<WindowId>,
 }
 
 /// Lazily resolves the payload handed to the platform when an internal drag is

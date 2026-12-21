@@ -834,7 +834,7 @@ pub fn run(
 pub fn remove_profile_question(name: &str) -> Confirmation {
     Confirmation {
         title: format!("Remove “{name}” from Sync?"),
-        message: "It leaves this list on all your devices. A device that still has this profile keeps it, and it comes back here.".to_owned(),
+        message: "This removes it from the list on all your devices. A device that still has this profile keeps it and adds it back to the list.".to_owned(),
         confirm: "Remove".to_owned(),
         destructive: true,
     }
@@ -843,7 +843,7 @@ pub fn remove_profile_question(name: &str) -> Confirmation {
 pub fn remove_device_question(name: &str) -> Confirmation {
     Confirmation {
         title: format!("Remove “{name}” from Sync?"),
-        message: "It leaves this list on all your devices, with the tabs it shared. Its data stays on it, and if it still syncs, it comes back here.".to_owned(),
+        message: "This removes the device and the tabs it shared from the list on all your devices. Its own data stays. If it still syncs, it appears here again.".to_owned(),
         confirm: "Remove".to_owned(),
         destructive: true,
     }
@@ -1078,7 +1078,7 @@ fn recovery_kit_sheet(
         .min_w_0()
         .child(sheet_title(
             "Save Your Recovery Kit",
-            Some("Your Recovery Kit contains all you need to recover your data should you lose access to this device.".into()),
+            Some("You need your Recovery Kit to recover your data if you lose access to this device.".into()),
             None,
             &p,
         ))
@@ -2203,7 +2203,7 @@ pub fn section(view: &SettingsWindowView) -> AnyElement {
             None,
             Some("Devices".into()),
             engine.devices.is_empty().then(|| {
-                format!("Just this {COMPUTER} so far. Other devices show here once they sync.")
+                format!("Only this {COMPUTER} so far. Other devices appear here once they sync.")
             }),
             Vec::new(),
         ),

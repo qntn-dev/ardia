@@ -283,7 +283,7 @@ pub fn saved_config(
         }
         None => {
             if config.rules.len() >= MAX_RULES {
-                return Err("That's the most rules Ardia keeps. Remove one first.".into());
+                return Err("You've reached the maximum number of rules. Remove one to add another.".into());
             }
             config
                 .add(Rule {
@@ -295,7 +295,7 @@ pub fn saved_config(
                 })
                 .map_err(|refused| {
                     if refused == "full" {
-                        "That's the most rules Ardia keeps. Remove one first.".to_owned()
+                        "You've reached the maximum number of rules. Remove one to add another.".to_owned()
                     } else {
                         UNSAVED.to_owned()
                     }
@@ -638,7 +638,7 @@ pub fn sheet(view: &SettingsWindowView, sheet: &RuleSheet) -> AnyElement {
         .child(dialog_title(
             if editing { "Edit Rule" } else { "Add Rule" },
             Some(SharedString::new_static(
-                "Links from other apps that fit this rule open where you choose.",
+                "Links from other apps that match this rule open where you choose.",
             )),
             None,
             &p,

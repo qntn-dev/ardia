@@ -536,7 +536,8 @@ impl BrowserWindowView {
         }
         let frame = source
             .frame
-            .map(|frame| torn_off_frame(frame, at, crate::scale::current()));
+            .map(|frame| torn_off_frame(frame, at, crate::scale::current()))
+            .map(|frame| on_drop_screen(frame, &window.desktop_screens(), crate::scale::current()));
         self.host.dispatch(Action::TearOffTabs { tabs, frame });
         self.on_store(ardia_state::Topics::ALL, window, cx);
     }
@@ -1768,10 +1769,64 @@ pub fn torn_off_frame(
     )
 }
 
+fn on_drop_screen(
+    frame: ardia_state::model::Frame,
+    screens: &[gpui::Bounds<gpui::Pixels>],
+    scale: f32,
+) -> ardia_state::model::Frame {
+    let drop = (
+        frame.x + TORN_OFF_GRAB.0 * f64::from(scale),
+        frame.y + frame.height - TORN_OFF_GRAB.1 * f64::from(scale),
+    );
+    let sides = |screen: &gpui::Bounds<gpui::Pixels>| {
+        let side = |v: gpui::Pixels| f64::from(f32::from(v));
+        (
+            side(screen.left()),
+            side(screen.right()),
+            -side(screen.bottom()),
+            -side(screen.top()),
+        )
+    };
+    let Some((left, right, bottom, top)) =
+        screens
+            .iter()
+            .map(sides)
+            .find(|(left, right, bottom, top)| {
+                drop.0 >= *left && drop.0 < *right && drop.1 > *bottom && drop.1 <= *top
+            })
+    else {
+        return frame;
+    };
+    ardia_state::model::Frame::new(
+        frame.x.min(right - frame.width).max(left),
+        frame.y.max(bottom).min(top - frame.height),
+        frame.width,
+        frame.height,
+    )
+}
+
 #[cfg(test)]
 mod torn_off_tests {
     use super::*;
     use ardia_state::model::Frame;
+
+    #[test]
+    fn a_torn_off_window_stays_on_the_screen_it_was_dropped_on() {
+        let screen = |x: f32, y: f32| {
+            gpui::Bounds::new(
+                gpui::point(gpui::px(x), gpui::px(y)),
+                gpui::size(gpui::px(1920.0), gpui::px(1080.0)),
+            )
+        };
+        let screens = [screen(0.0, -1080.0), screen(-1920.0, -1152.0)];
+        let dropped = Frame::new(-710.0, -64.0, 1360.0, 860.0);
+        assert_eq!(
+            on_drop_screen(dropped, &screens, 1.0),
+            Frame::new(-1360.0, 72.0, 1360.0, 860.0)
+        );
+        let inside = Frame::new(200.0, 100.0, 1360.0, 860.0);
+        assert_eq!(on_drop_screen(inside, &screens, 1.0), inside);
+    }
 
     #[test]
     fn a_tab_dropped_outside_opens_a_window_whose_grab_offsets_are_root_points_at_the_scale() {

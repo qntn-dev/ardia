@@ -1674,7 +1674,7 @@ fn extension_page(view: &SettingsWindowView, profile: &ProfileId, id: &str) -> A
             row("ext-user-scripts", &p)
                 .title_line("Allow User Scripts")
                 .description(
-                    "Lets it run unreviewed code, like userscripts. Only for code you trust.",
+                    "Lets the extension run code that hasn't been reviewed, like userscripts. Only turn this on for code you trust.",
                 )
                 .child(toggle_control(
                     view,
@@ -2674,7 +2674,7 @@ pub fn run(
                     "Delete the password for {}?",
                     data::host_label(&saved.origin)
                 ),
-                "You won't be able to sign in with it automatically any more.",
+                "Ardia will no longer fill it in for you.",
                 SettingsCall::RemovePassword {
                     profile: opener,
                     origin: saved.origin,
@@ -2688,7 +2688,7 @@ pub fn run(
             Some(Sheet::Address { saved: Some(saved) }) => ask_delete(
                 view,
                 "Delete this address?".to_owned(),
-                "It won't be offered in forms any more.",
+                "Ardia will no longer offer it in forms.",
                 SettingsCall::RemoveAutofill {
                     profile,
                     id: saved.id,
@@ -2701,7 +2701,7 @@ pub fn run(
             }) => ask_delete(
                 view,
                 "Delete this card?".to_owned(),
-                "Its number is removed from your Keychain too.",
+                "Its number is also removed from your Keychain.",
                 SettingsCall::RemoveAutofill {
                     profile,
                     id: saved.id,
@@ -3086,7 +3086,7 @@ fn next_site_sheet() -> u64 {
 }
 
 pub const GRANT_FAILED: &str = "Ardia couldn't give the extension access to that site.";
-pub const REVOKE_FAILED: &str = "Ardia couldn't take that site away from the extension.";
+pub const REVOKE_FAILED: &str = "Ardia couldn't remove the extension's access to that site.";
 
 pub fn site_change_reason(problem: &str, fallback: &str) -> String {
     let trimmed = problem.trim();

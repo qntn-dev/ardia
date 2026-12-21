@@ -168,7 +168,7 @@ fn the_automation_pane_reads_in_simplified_chinese() {
             "Rules",
             "No rules yet",
             "Test a link",
-            "Links no rule catches",
+            "Links that match no rule",
             "Apps that open links",
             "Paste a link",
         ],

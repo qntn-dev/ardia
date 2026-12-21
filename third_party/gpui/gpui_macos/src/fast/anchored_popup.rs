@@ -596,7 +596,7 @@ pub(crate) unsafe fn screen_areas(window: *mut AnyObject) -> (Vec<ScreenArea>, O
     }
 }
 
-fn from_cocoa(rect: NSRect) -> Bounds<Pixels> {
+pub(crate) fn from_cocoa(rect: NSRect) -> Bounds<Pixels> {
     Bounds::new(
         gpui::point(
             px_f64(rect.origin.x),

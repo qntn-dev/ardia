@@ -3186,13 +3186,14 @@ fn incoming_gap(width: f32) -> AnyElement {
 fn bounds_probe(window: WindowId, order: std::sync::Arc<Vec<WindowId>>) -> AnyElement {
     canvas(
         move |_, w, _cx| {
+            let origin = w.desktop_origin();
             let b = w.bounds();
             crate::sidebar::strip_drag::note_window_order(order.clone());
             crate::sidebar::strip_drag::note_bounds(
                 &window,
                 crate::sidebar::strip_drag::ScreenRect {
-                    x: crate::scale::points(b.origin.x),
-                    y: crate::scale::points(b.origin.y),
+                    x: crate::scale::points(origin.x),
+                    y: crate::scale::points(origin.y),
                     w: crate::scale::points(b.size.width),
                     h: crate::scale::points(b.size.height),
                 },
@@ -4081,10 +4082,10 @@ fn strip_items(c: &Chrome, frame: &StripFrame) -> AnyElement {
             }
         })
         .on_drag_move(move |event: &gpui::DragMoveEvent<TabDrag>, w, cx| {
-            let b = w.bounds();
+            let origin = w.desktop_origin();
             let at = (
-                crate::scale::points(b.origin.x + event.event.position.x),
-                crate::scale::points(b.origin.y + event.event.position.y),
+                crate::scale::points(origin.x + event.event.position.x),
+                crate::scale::points(origin.y + event.event.position.y),
             );
             let tab = event.drag(cx).tab.clone();
             let local_at = crate::scale::logical_point(event.event.position);

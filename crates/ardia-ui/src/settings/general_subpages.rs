@@ -210,7 +210,7 @@ pub fn filters_text(n: u64) -> String {
 
 pub fn custom_list_text(list: &BlockerList) -> String {
     if list.failed {
-        "Couldn't download. uBlock Origin tries again at the next update.".to_owned()
+        "Couldn't download. uBlock Origin will try again at the next update.".to_owned()
     } else if list.filters > 0 {
         filters_text(list.filters)
     } else {
@@ -223,7 +223,7 @@ pub fn version_note(blocker: &ContentBlockerView) -> String {
         String::new()
     } else {
         format!(
-            "Blocking by uBlock Origin {}, included with Ardia. Its lists update on their own.",
+            "Uses the built-in uBlock Origin {}. Filter lists update automatically.",
             blocker.version
         )
     }
@@ -418,15 +418,7 @@ pub fn filter_lists_page(view: &SettingsWindowView) -> AnyElement {
     let p = view.look.p;
     let blocker = frame_blocker(view);
     let available = blocker_available(blocker);
-    let mut out: Vec<AnyElement> = vec![
-        div()
-            .mt(px(16.))
-            .text_size(px(crate::primitives::tokens::type_size::small()))
-            .line_height(px(17.))
-            .text_color(p.text_secondary)
-            .child(crate::i18n::t("Extra filter lists for the blocker."))
-            .into_any_element(),
-    ];
+    let mut out: Vec<AnyElement> = Vec::new();
     if blocker.is_some() && available.is_none() {
         out.push(header(&p, "uBlock Origin", None, None));
         out.push(group(&p, [retry_row(view)]).into_any_element());
@@ -437,7 +429,7 @@ pub fn filter_lists_page(view: &SettingsWindowView) -> AnyElement {
         &p,
         "Your lists",
         Some(SharedString::new_static(
-            "Filter lists you add by address, in Adblock Plus or uBlock Origin format.",
+            "Add lists by web address, in Adblock Plus or uBlock Origin format.",
         )),
         None,
     ));
@@ -549,7 +541,7 @@ pub fn filter_lists_page(view: &SettingsWindowView) -> AnyElement {
             &p,
             "Sites without blocking",
             Some(SharedString::new_static(
-                "Turned off from a site's controls. Blocking applies to subdomains too.",
+                "Sites where you turned off blocking in Site Controls, including their subdomains.",
             )),
             None,
         ));
@@ -597,8 +589,8 @@ pub fn filter_lists_page(view: &SettingsWindowView) -> AnyElement {
 
 pub const SHOWN_TITLES: usize = 3;
 pub const HIDDEN_ELEMENTS_NOTE: &str =
-    "Hidden with View › Hide Element… (⇧⌘H). They stay hidden on every visit, subdomains included.";
-pub const NOTHING_HIDDEN: &str = "Nothing hidden in this profile.";
+    "Elements you hide with View › Hide Element… (⇧⌘H) stay hidden on every visit, including on subdomains.";
+pub const NOTHING_HIDDEN: &str = "No hidden elements in this profile.";
 
 pub fn hidden_by_host(filters: &[String]) -> Vec<(String, Vec<HiddenElement>)> {
     let mut hosts: std::collections::BTreeMap<String, Vec<HiddenElement>> =
@@ -735,7 +727,7 @@ fn hidden_elements_section(view: &SettingsWindowView) -> Vec<AnyElement> {
 }
 
 pub const MY_FILTERS_NOTE: &str = "Your own rules, in uBlock Origin format: example.com##.banner hides an element and ||ads.example^ blocks a server. Lines starting with ! are notes. Elements you hide are saved here too.";
-pub const MY_FILTERS_SAVED: &str = "Saved. Pages use them from their next load.";
+pub const MY_FILTERS_SAVED: &str = "Saved. Reload open pages to apply your filters.";
 pub const MY_FILTERS_UNREAD: &str = "Ardia couldn’t load your filters. Select Revert to try again.";
 pub const MY_FILTERS_CHANGED: &str = "Your filters have changed, possibly through Hide Element. Select Revert to load them again before editing.";
 pub const MY_FILTERS_LOADING: &str = "Loading your filters…";
@@ -758,14 +750,14 @@ pub fn filters_savable(loaded: Option<&str>, typed: &str, busy: bool) -> bool {
 
 pub fn my_filters_too_long() -> String {
     format!(
-        "My filters in Settings hold up to {} KB, so that wasn't added.",
+        "Not added. My filters can hold up to {} KB.",
         data::USER_FILTERS_LIMIT / 1024
     )
 }
 
 pub fn my_filters_oversized(len: usize) -> String {
     format!(
-        "Your filters are {} KB, more than the {} KB Settings edits, so they're left as they are and keep working.",
+        "Your filters are {} KB. They still work, but Settings can only edit up to {} KB.",
         len.div_ceil(1024),
         data::USER_FILTERS_LIMIT / 1024
     )
@@ -1431,7 +1423,7 @@ pub fn run(
                 cx,
                 crate::host::Confirmation {
                     title: "Turn Off Ad Blocker?".to_owned(),
-                    message: "Ardia's Ad Blocker hides ads so pages load faster and feel cleaner."
+                    message: "Pages will show ads and may load more slowly."
                         .to_owned(),
                     confirm: "Turn Off".to_owned(),
                     destructive: false,
@@ -1521,7 +1513,7 @@ pub fn run(
                             (format!("{title} is already on."), false)
                         } else {
                             (
-                                format!("That's {title}, one of the lists below. It's on now."),
+                                format!("{title} is in the lists below and is now on."),
                                 false,
                             )
                         }

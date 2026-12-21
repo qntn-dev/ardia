@@ -2461,6 +2461,14 @@ impl PlatformWindow for MacWindow {
         self.0.as_ref().lock().bounds()
     }
 
+    fn desktop_origin(&self) -> Point<Pixels> {
+        crate::fast::popup_host::drag::view_origin(self)
+    }
+
+    fn desktop_screens(&self) -> Vec<Bounds<Pixels>> {
+        crate::fast::popup_host::drag::screens(self)
+    }
+
     fn window_bounds(&self) -> WindowBounds {
         self.0.as_ref().lock().window_bounds()
     }

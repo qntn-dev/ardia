@@ -21,9 +21,9 @@ use super::rules::{ANY_APP, app_choices, group_choices, profile_choices, rule_ro
 
 pub const USUAL: &str = "usual";
 pub const FALLBACK_GROUP_CLOSED: &str =
-    "That tab group isn't open, so these links open as a plain tab in this profile. Pick another.";
+    "That tab group isn't open. Until you pick another, these links open in a regular tab in this profile.";
 pub const NO_FALLBACK: &str =
-    "They open as Settings \u{203a} Tabs says, in the profile you used last.";
+    "They follow Settings › Tabs and open in the profile you used last.";
 
 pub fn pick_test_app(
     view: &mut SettingsWindowView,
@@ -158,7 +158,7 @@ fn rules_group(view: &SettingsWindowView) -> AnyElement {
         .anchor("automations.linkRules")
         .title(crate::i18n::t("Rules"))
         .description(Some(crate::i18n::t(
-            "The first rule that matches a link decides where it opens.",
+            "If several rules match a link, the first one is used.",
         )));
     if !hooks.is_empty() {
         header = header.control(
@@ -241,7 +241,7 @@ fn test_group(view: &SettingsWindowView) -> AnyElement {
     let title = match (&result, &preview) {
         (Some(result), _) => result.title.clone(),
         (None, Some(_)) => crate::i18n::t("That isn't a link Ardia can open.").into(),
-        (None, None) => crate::i18n::t("Type a link to see where it lands.").into(),
+        (None, None) => crate::i18n::t("Type a link to see where it opens.").into(),
     };
     let icon = if result.is_some() {
         symbol_icon("airplane", Icon::ArrowUpRight, 13., p.icon)
@@ -252,9 +252,6 @@ fn test_group(view: &SettingsWindowView) -> AnyElement {
         RowSpec::new("setting:automations.testLink")
             .anchor("automations.testLink")
             .title(crate::i18n::t("Test a link"))
-            .description(Some(crate::i18n::t(
-                "See where a link would open, without opening it.",
-            )))
             .control(popup(view, "auto:testApp", 180., false, items))
             .render(view),
         RowSpec::new("test-link-row")
@@ -310,12 +307,8 @@ fn fallback_group(view: &SettingsWindowView) -> AnyElement {
     items.extend(profiles);
     let mut fallback_row = RowSpec::new("setting:automations.linkFallback")
         .anchor("automations.linkFallback")
-        .title(crate::i18n::t("Links no rule catches"))
-        .description(Some(if fallback.is_some() {
-            crate::i18n::t("Where links open when no rule decides.")
-        } else {
-            crate::i18n::t(NO_FALLBACK)
-        }))
+        .title(crate::i18n::t("Links that match no rule"))
+        .description(fallback.is_none().then(|| crate::i18n::t(NO_FALLBACK)))
         .control(popup(view, "auto:fallback", 180., false, items));
     if let Some(current) = &fallback {
         let open_items = OPEN_CHOICES
@@ -388,7 +381,7 @@ fn app_links(view: &SettingsWindowView) -> AnyElement {
         view,
         Some("automations.appLinks"),
         "Apps that open links",
-        Some("Sites that open another app without asking first."),
+        Some("Sites that can open another app without asking."),
         picker,
     );
     let rows: Vec<AnyElement> = match view.host.app_links(&profile) {
@@ -397,7 +390,7 @@ fn app_links(view: &SettingsWindowView) -> AnyElement {
             RowSpec::new("app-links-none")
                 .title(crate::i18n::t("No apps yet"))
                 .description(Some(crate::i18n::t(
-                    "Check \u{201c}Always allow\u{201d} when a site opens an app, and it shows up here.",
+                    "Sites appear here after you check “Always allow” when they open an app.",
                 )))
                 .render(view),
         ],

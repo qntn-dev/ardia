@@ -826,6 +826,28 @@ fn a_find_opened_elsewhere_keeps_its_scroll_in_this_window(cx: &mut TestAppConte
 }
 
 #[gpui::test]
+fn peek_replace_keeps_the_live_page_in_the_source_pane(cx: &mut TestAppContext) {
+    let (mut h, first, second) = split_two(cx);
+    h.activate(&first);
+    let peek = h
+        .open_peek("https://peek.example/article", Some(first.clone()), true)
+        .unwrap();
+    let before = h.state().tabs.len();
+    h.click("peek-replace");
+    assert!(!h.peek_open());
+    assert_eq!(h.active(), peek);
+    let s = h.state();
+    assert_eq!(s.tabs.len(), before - 1);
+    assert!(!s.tabs.contains_key(&first));
+    assert_eq!(
+        s.split_of(peek.as_str()).unwrap().tab_ids(),
+        vec![peek.clone(), second]
+    );
+    assert!(!s.tabs[&peek].live.peek);
+    assert!(s.tabs[&peek].live.navigation.is_none());
+}
+
+#[gpui::test]
 fn peek_bar_scrim_corners_and_click_origin_work_end_to_end(cx: &mut TestAppContext) {
     let mut h = Harness::open(cx);
     let source = h.active();
@@ -1595,4 +1617,36 @@ fn peek_commands_close_promote_zoom_mute_and_find_act_on_the_peek(cx: &mut TestA
     assert!(bar.left() >= page.left() && bar.right() <= page.right());
     h.keys("escape");
     assert!(!h.find_of(&peeked).open && h.peek_open());
+}
+
+#[gpui::test]
+fn replacing_a_pinned_tab_preserves_home_and_ignores_stale_peeks(cx: &mut TestAppContext) {
+    let mut h = Harness::open(cx);
+    let source = h.new_tab("https://home.example/");
+    h.activate(&source);
+    h.act(Action::SetPin {
+        tab: source.clone(),
+        pin: Some(ardia_state::model::TabPin::TILE),
+    });
+    let before = h.state().tabs[&source].clone();
+    let stale = h
+        .open_peek("https://old.example/", Some(source.clone()), true)
+        .unwrap();
+    let live = h
+        .open_peek("https://live.example/", Some(source.clone()), true)
+        .unwrap();
+    h.act(Action::ReplaceFromPeek {
+        window: h.window.clone(),
+        peek: stale,
+    });
+    assert!(h.peek_open());
+    h.click("peek-replace");
+    let state = h.state();
+    assert_eq!(h.active(), live);
+    let tab = &state.tabs[&live];
+    assert_eq!(tab.pin, before.pin);
+    assert_eq!(tab.pin_key(), before.pin_key());
+    assert_eq!(tab.pinned_url, before.pinned_url);
+    assert_eq!(tab.url, "https://live.example/");
+    assert!(!state.tabs.contains_key(&source));
 }

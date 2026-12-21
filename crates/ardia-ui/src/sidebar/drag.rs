@@ -53,7 +53,7 @@ pub const GHOST_STEP_LIGHTER: f64 = 0.015;
 pub const TILE_GHOST_POINTER: f32 = 0.37;
 pub const DRAG_GHOST_SHADOW: (f32, f32, f32, f32) = (0.45, 0.18, 10.0, 4.0);
 const DRAG_GHOST_BORDER: f32 = 0.5;
-pub const GHOST_CLIP_ROOM: f32 = DRAG_GHOST_SHADOW.2 * 3.0 + DRAG_GHOST_SHADOW.3 * 2.0;
+const CARD_SLACK: f32 = 12.0;
 pub const SPLIT_ROW_PREFIX: &str = "~split:";
 pub const GHOST_BADGE_OFFSET: (f32, f32) = (-6.0, -4.0);
 
@@ -2043,13 +2043,14 @@ pub fn note_window_bounds(c: &Chrome) -> AnyElement {
     let order = c.state.focus_order.clone();
     gpui::canvas(
         move |_, w, _| {
+            let origin = w.desktop_origin();
             let b = w.bounds();
             crate::sidebar::strip_drag::note_window_order(order.clone());
             crate::sidebar::strip_drag::note_bounds(
                 &window,
                 crate::sidebar::strip_drag::ScreenRect {
-                    x: crate::scale::points(b.origin.x),
-                    y: crate::scale::points(b.origin.y),
+                    x: crate::scale::points(origin.x),
+                    y: crate::scale::points(origin.y),
                     w: crate::scale::points(b.size.width),
                     h: crate::scale::points(b.size.height),
                 },
@@ -2071,10 +2072,10 @@ pub fn note_cross_move(
     if split_row_id(&event.drag(cx).tab).is_some() {
         return;
     }
-    let b = win.bounds();
+    let origin = win.desktop_origin();
     let at = (
-        crate::scale::points(b.origin.x + event.event.position.x),
-        crate::scale::points(b.origin.y + event.event.position.y),
+        crate::scale::points(origin.x + event.event.position.x),
+        crate::scale::points(origin.y + event.event.position.y),
     );
     let tab = event.drag(cx).tab.clone();
     if crate::sidebar::strip_drag::moved(window, &tab, at) {
@@ -4587,6 +4588,7 @@ impl Render for GhostView {
                     window.sidebar_px,
                     s.profiles.dot.is_some(),
                     s.aim.into.is_some(),
+                    !s.subject.is_group_or_folder() && split_row_id(&s.tab).is_none(),
                 ),
             )
         });
@@ -4602,8 +4604,9 @@ impl Render for GhostView {
             scrolled,
             page_hover,
             tile_target,
-            (sidebar_px, over_profiles, into),
+            (sidebar_px, over_profiles, into, opens_window),
         ) = state;
+        let window_id = ardia_state::WindowId::from(ghost.window.as_str());
         let tile_kind = ghost.kind == DragKind::Tile;
         let tile_face = ghost_tile_face(over_tiles, into, tile_kind, spot.as_ref());
         let pane = match (&spot, pointer) {
@@ -4717,84 +4720,72 @@ impl Render for GhostView {
         let moving = look.moving(now);
         let tile_shown = look.tile.value(now) > 0.5;
         let pane_shown = look.pane.value(now);
-        let hidden = !lifted;
-        self.card.aim(matches!(page_hover, PageHover::Over), now);
+        let becomes_window = lifted && opens_window && pane.is_none() && {
+            let at = window.mouse_position();
+            let viewport = window.viewport_size();
+            let slack = if self.card.shown() {
+                0.0
+            } else {
+                CARD_SLACK * scale
+            };
+            let off = |v: Pixels, from: f32, to: f32| {
+                f32::from(v) < from - slack || f32::from(v) > to + slack
+            };
+            let past_sidebar =
+                sidebar_px.is_some_and(|(left, width)| off(at.x, left, left + width));
+            let past_window = off(at.x, 0.0, f32::from(viewport.width))
+                || off(at.y, 0.0, f32::from(viewport.height));
+            (page_hover.is_over() || past_sidebar || past_window)
+                && !crate::sidebar::strip_drag::over_another(&window_id)
+        };
+        self.card.aim(becomes_window, now);
         if moving || self.card.moving(now) {
             window.request_animation_frame();
         }
-        if page_hover.is_over() {
-            let shown = self.card.progress(now).filter(|_| !page_hover.is_target());
-            return div().children(shown.map(|progress| {
-                let pill = crate::content::drag_card::CardFrame {
-                    x: 0.0,
-                    y: 0.0,
-                    w: look.w.value(now),
-                    h: look.h.value(now),
-                };
-                let frame = crate::content::drag_card::card_frame(
-                    pill,
-                    [points(grab.x), points(grab.y)],
-                    progress,
-                );
-                if progress <= 0.0 {
+        let card = self.card.progress(now).unwrap_or(0.0);
+        let pill = crate::content::drag_card::CardFrame {
+            x: look.shift_x.value(now),
+            y: look.shift_y.value(now),
+            w: look.w.value(now),
+            h: look.h.value(now),
+        };
+        let frame =
+            crate::content::drag_card::card_frame(pill, [points(grab.x), points(grab.y)], card);
+        let face = if card < 1.0 { 1.0 - pane_shown } else { 0.0 };
+        let over_profiles = if over_profiles {
+            crate::sidebar::drag_profiles::GHOST_OVER_PROFILES
+        } else {
+            1.0
+        };
+        div()
+            .when(!lifted, |d| d.invisible())
+            .when(face > 0.0, |d| {
+                d.child(
                     div()
                         .absolute()
                         .left(px(frame.x))
                         .top(px(frame.y))
+                        .opacity(face * over_profiles)
                         .child(ghost_face(
                             ghost,
                             frame.w,
                             frame.h,
                             look.corner.value(now),
                             tile_shown,
-                            1.0,
-                        ))
+                            face,
+                        )),
+                )
+            })
+            .when(lifted && opens_window, |d| {
+                let shown = crate::content::drag_card::drag_card(&ghost.card, frame);
+                d.child(if card > 0.0 {
+                    shown
+                        .debug_selector(|| "drag-ghost-card".into())
+                        .opacity(card)
                 } else {
-                    crate::content::drag_card::drag_card(&ghost.card, frame)
-                }
-            }));
-        }
-        let face = div()
-            .absolute()
-            .top(px(GHOST_CLIP_ROOM + look.shift_y.value(now)))
-            .opacity(
-                (1.0 - pane_shown)
-                    * if over_profiles {
-                        crate::sidebar::drag_profiles::GHOST_OVER_PROFILES
-                    } else {
-                        1.0
-                    },
-            )
-            .child(ghost_face(
-                ghost,
-                look.w.value(now),
-                look.h.value(now),
-                look.corner.value(now),
-                tile_shown,
-                1.0 - pane_shown,
-            ));
-        let origin_x = pointer.map(|p| points(p.x - grab.x));
-        let clip = match (origin_x, sidebar_px, pane) {
-            (Some(origin_x), Some((left, width)), None) => {
-                Some((left / scale - origin_x, width / scale))
-            }
-            _ => None,
-        };
-        let (clip_left, clip_width) = clip.unwrap_or((
-            look.shift_x.value(now).min(0.0) - GHOST_CLIP_ROOM,
-            look.w.value(now) + look.shift_x.value(now).abs() + 2.0 * GHOST_CLIP_ROOM,
-        ));
-        div()
-            .when(hidden, |d| d.invisible())
-            .relative()
-            .left(px(clip_left))
-            .top(px(-GHOST_CLIP_ROOM))
-            .w(px(clip_width.max(0.0)))
-            .h(px(look.h.value(now)
-                + look.shift_y.value(now).abs()
-                + 2.0 * GHOST_CLIP_ROOM))
-            .overflow_hidden()
-            .child(face.left(px(look.shift_x.value(now) - clip_left)))
+                    shown.invisible()
+                })
+            })
     }
 }
 

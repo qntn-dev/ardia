@@ -43,6 +43,7 @@ struct ShownPopup {
     /// How far its content was drawn from its layout, following where the
     /// platform placed it ([`super::Popup::shift`]).
     shift: Point<Pixels>,
+    drag: bool,
 }
 
 /// Presents the rendered frame's popups and hides those it no longer draws.
@@ -76,7 +77,7 @@ pub(crate) fn present_popups(window: &mut Window) -> Option<Vec<Range<usize>>> {
                 .and_then(Option::as_ref)
                 .is_some_and(|popup| popup.id == shown.id);
         if !keep {
-            host.hide_popup(shown.id);
+            hide(host, shown);
         }
         keep
     });
@@ -91,12 +92,15 @@ pub(crate) fn present_popups(window: &mut Window) -> Option<Vec<Range<usize>>> {
             room: popup_room,
             anchored,
             shift,
+            drag,
             ..
         }) = popups.popup(band)
         else {
             continue;
         };
-        let room = if places {
+        let room = if drag {
+            host.drag_room()
+        } else if places {
             Some(super::UNCONSTRAINED)
         } else {
             host.popup_room(at)
@@ -118,7 +122,7 @@ pub(crate) fn present_popups(window: &mut Window) -> Option<Vec<Range<usize>>> {
         }
         let Some(painted) = painted_bounds(scene, ranges) else {
             if let Some(shown) = popups.shown.0.remove(&band) {
-                host.hide_popup(shown.id);
+                hide(host, &shown);
             }
             continue;
         };
@@ -137,12 +141,16 @@ pub(crate) fn present_popups(window: &mut Window) -> Option<Vec<Range<usize>>> {
                 let moved = point(moved.x.round(), moved.y.round());
                 Bounds::new(shown.frame.origin + moved, shown.frame.size)
             });
-        let frame = frame(
-            previous,
-            painted,
-            popup_room.scale(scale),
-            ScaledPixels(MOTION_MARGIN * scale),
-        );
+        let frame = if drag {
+            super::drag::frame(previous, painted, at.scale(scale), scale)
+        } else {
+            frame(
+                previous,
+                painted,
+                popup_room.scale(scale),
+                ScaledPixels(MOTION_MARGIN * scale),
+            )
+        };
         let mut moved = std::mem::take(&mut popups.scene);
         if let Err(error) = moved_copy(
             &mut moved,
@@ -162,16 +170,21 @@ pub(crate) fn present_popups(window: &mut Window) -> Option<Vec<Range<usize>>> {
         let parent = parent
             .and_then(|parent| popups.popup(parent))
             .map(|parent| parent.id);
-        host.present_popup(
-            &PopupFrame {
-                id,
-                parent,
-                bounds,
-                input_regions: input_regions(&window.rendered_frame, band, bounds),
-                anchored: anchored.map(|anchored| super::AnchoredPlacement { shift, ..anchored }),
-            },
-            &moved,
-        );
+        if drag {
+            host.present_drag(id, bounds, &moved);
+        } else {
+            host.present_popup(
+                &PopupFrame {
+                    id,
+                    parent,
+                    bounds,
+                    input_regions: input_regions(&window.rendered_frame, band, bounds),
+                    anchored: anchored
+                        .map(|anchored| super::AnchoredPlacement { shift, ..anchored }),
+                },
+                &moved,
+            );
+        }
         moved.clear();
         popups.scene = moved;
         popups.shown.0.insert(
@@ -183,6 +196,7 @@ pub(crate) fn present_popups(window: &mut Window) -> Option<Vec<Range<usize>>> {
                 scale,
                 drawn_in: popups.frames,
                 shift,
+                drag,
             },
         );
     }
@@ -194,6 +208,14 @@ pub(crate) fn present_popups(window: &mut Window) -> Option<Vec<Range<usize>>> {
     let mut ranges: Vec<_> = drawn.into_values().flatten().collect();
     ranges.sort_by_key(|range| range.start);
     (!ranges.is_empty()).then_some(ranges)
+}
+
+fn hide(host: &dyn super::PlatformPopupHost, shown: &ShownPopup) {
+    if shown.drag {
+        host.hide_drag(shown.id);
+    } else {
+        host.hide_popup(shown.id);
+    }
 }
 
 /// Puts in `target` the operations `ranges` of `source` drew, moved by

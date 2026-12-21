@@ -145,7 +145,7 @@ fn buttons(c: &Chrome, tab: &Tab) -> Vec<SmallButton> {
             )
         }),
     );
-    let mut out = Vec::with_capacity(3);
+    let mut out = Vec::with_capacity(4);
     if let Some(source) = source {
         out.push(SmallButton {
             id: "peek-split".into(),
@@ -153,6 +153,18 @@ fn buttons(c: &Chrome, tab: &Tab) -> Vec<SmallButton> {
             tooltip: "Open in Split View".into(),
             disabled: split_full(c.state, Some(&source)),
             msg: pressed_on_chrome(peek_to_split(c.state, &window, &source, &tab.id)),
+        });
+        out.push(SmallButton {
+            id: "peek-replace".into(),
+            glyph: Icon::SwapHorizontal,
+            tooltip: "Replace Tab".into(),
+            disabled: !c.state.tab(source.as_str()).is_some_and(|s| {
+                s.profile_id == tab.profile_id && s.container_id == tab.container_id
+            }),
+            msg: pressed_on_chrome(Msg::Store(Action::ReplaceFromPeek {
+                window: window.clone(),
+                peek: tab.id.clone(),
+            })),
         });
     }
     out.push(SmallButton {

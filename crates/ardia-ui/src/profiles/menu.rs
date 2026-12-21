@@ -16,6 +16,13 @@ pub fn icon_title(has_icon: bool) -> &'static str {
     }
 }
 
+pub(crate) fn edit_theme_item(profile: &ProfileId) -> MenuEntry {
+    MenuItem::new("profile-theme", "Edit Theme…")
+        .icon(Icon::Palette)
+        .msg(Msg::People(PeopleMsg::EditTheme(profile.clone())))
+        .entry()
+}
+
 pub fn profile_item_menu(
     state: &BrowserState,
     profile: &ProfileId,
@@ -55,6 +62,7 @@ pub fn profile_item_menu(
                     place: ProfilePlace::Sidebar,
                 }))
                 .entry(),
+            edit_theme_item(profile),
             MenuEntry::submenu("profile-color", "Color", Some(Icon::Palette), colors),
         ],
         vec![
@@ -91,7 +99,14 @@ mod tests {
         let menu = profile_item_menu(&state, &id, None);
         assert_eq!(
             titles(&menu),
-            vec!["Rename…", "Add Icon…", "Color", "-", "Profile Settings…"]
+            vec![
+                "Rename…",
+                "Add Icon…",
+                "Edit Theme…",
+                "Color",
+                "-",
+                "Profile Settings…"
+            ]
         );
         let Some(MenuEntry::Submenu(colors)) = find(&menu, &["Color"]) else {
             panic!("no color submenu");

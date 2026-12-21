@@ -669,7 +669,7 @@ pub(crate) fn tile_face(
                     radius,
                     if active && style.mode != SelectedTopApp::Outline {
                         GlassState::Active
-                    } else if tile_lit || selected {
+                    } else if selected {
                         GlassState::Lit
                     } else {
                         GlassState::Rest
@@ -681,6 +681,8 @@ pub(crate) fn tile_face(
         .when_some(
             if selection.is_none() && !frame_lit && !selected && tile_lit {
                 Some(hover)
+            } else if glass && !quiet {
+                Some(Hsla::transparent_black())
             } else {
                 rest
             },

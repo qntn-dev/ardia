@@ -847,6 +847,15 @@ pub fn moved(window: &WindowId, tab: &TabId, point: (f32, f32)) -> bool {
     })
 }
 
+pub fn over_another(window: &WindowId) -> bool {
+    with(|c| {
+        c.from.as_ref() == Some(window)
+            && c.point
+                .and_then(|point| over(c, point, &c.window_order))
+                .is_some_and(|target| target != window)
+    })
+}
+
 fn over<'a>(c: &'a CrossDrag, point: (f32, f32), order: &[WindowId]) -> Option<&'a WindowId> {
     if let Some(source) = c.from.as_ref().filter(|id| {
         !c.hidden_windows.contains(*id)

@@ -1348,6 +1348,12 @@ pub enum TextInputStateChange {
 #[expect(missing_docs)]
 pub trait PlatformWindow: HasWindowHandle + HasDisplayHandle {
     fn bounds(&self) -> Bounds<Pixels>;
+    fn desktop_origin(&self) -> Point<Pixels> {
+        self.bounds().origin
+    }
+    fn desktop_screens(&self) -> Vec<Bounds<Pixels>> {
+        Vec::new()
+    }
     fn is_maximized(&self) -> bool;
     fn window_bounds(&self) -> WindowBounds;
     fn content_size(&self) -> Size<Pixels>;

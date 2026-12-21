@@ -107,6 +107,139 @@ fn drag_down(browser: &Browser, cx: &mut TestAppContext, tab: &TabId, step: f32)
     frames
 }
 
+fn lift(
+    browser: &Browser,
+    tab: &TabId,
+    cx: &mut TestAppContext,
+) -> (VisualTestContext, Point<Pixels>) {
+    let from = browser
+        .bounds(cx, selector("tab-row", tab))
+        .unwrap()
+        .center();
+    let mut visual = VisualTestContext::from_window(browser.handle.into(), cx);
+    visual.simulate_mouse_down(from, MouseButton::Left, Modifiers::none());
+    let lifted = from + point(px(0.), px(42.));
+    creep(&mut visual, from, lifted);
+    drag_frame(&mut visual, lifted);
+    (visual, lifted)
+}
+
+fn settled_frame(visual: &mut VisualTestContext, at: Point<Pixels>) {
+    drag_frame(visual, at);
+    std::thread::sleep(std::time::Duration::from_millis(200));
+    drag_frame(visual, at);
+}
+
+#[gpui::test]
+fn the_row_follows_the_pointer_in_the_sidebar_without_being_held_back(cx: &mut TestAppContext) {
+    let (browser, tabs) = with_tabs(cx, 6);
+    let (mut visual, at) = lift(&browser, &tabs[1], cx);
+    let grab = at - visual.debug_bounds("drag-ghost-row-face").unwrap().origin;
+    for step in [-90., -40., -4., 0., 12., 40.] {
+        let to = at + point(px(step), px(step / 4.));
+        drag_frame(&mut visual, to);
+        let face = visual.debug_bounds("drag-ghost-row-face").unwrap();
+        let off = face.origin + grab - to;
+        assert!(
+            off.x.abs() <= px(1.) && off.y.abs() <= px(1.),
+            "{step} {off:?}"
+        );
+    }
+    release(&mut visual, at);
+}
+
+#[gpui::test]
+fn the_card_stays_centred_on_the_pointer_past_every_window_edge(cx: &mut TestAppContext) {
+    let (browser, tabs) = with_tabs(cx, 6);
+    let page = browser.bounds(cx, "page").unwrap();
+    let (mut visual, inside) = lift(&browser, &tabs[1], cx);
+    for at in [
+        point(page.left() + px(24.), page.center().y),
+        page.center(),
+        point(page.right() - px(24.), page.center().y),
+        point(page.right() + px(400.), page.center().y),
+        point(page.center().x, page.bottom() + px(300.)),
+        point(px(-500.), page.center().y),
+        point(inside.x, px(-250.)),
+    ] {
+        settled_frame(&mut visual, at);
+        let card = visual.debug_bounds("drag-ghost-card").expect("the card");
+        let off = card.center() - at;
+        assert!(
+            off.x.abs() <= px(1.) && off.y.abs() <= px(1.),
+            "{at:?} {card:?}"
+        );
+        assert!(visual.debug_bounds("drag-ghost-row-face").is_none());
+    }
+    settled_frame(&mut visual, inside);
+    assert!(visual.debug_bounds("drag-ghost-card").is_none());
+    assert!(visual.debug_bounds("drag-ghost-row-face").is_some());
+    release(&mut visual, inside);
+}
+
+fn drag_from_list(browser: &Browser, tab: &TabId, to: Point<Pixels>, cx: &mut TestAppContext) {
+    let from = browser
+        .bounds(cx, selector("tab-row", tab))
+        .unwrap()
+        .center();
+    let mut visual = VisualTestContext::from_window(browser.handle.into(), cx);
+    visual.simulate_mouse_down(from, MouseButton::Left, Modifiers::none());
+    creep(&mut visual, from, from + point(px(0.), px(16.)));
+    drag_frame(&mut visual, to);
+    release(&mut visual, to);
+}
+
+#[gpui::test]
+fn sidebar_drag_to_page_edge_creates_split(cx: &mut TestAppContext) {
+    let (browser, tabs) = with_tabs(cx, 3);
+    let page = browser.bounds(cx, "page").unwrap();
+    drag_from_list(
+        &browser,
+        &tabs[1],
+        point(page.left() + px(24.), page.center().y),
+        cx,
+    );
+    assert!(browser.state().split_of(tabs[1].as_str()).is_some());
+}
+
+#[gpui::test]
+fn sidebar_drag_to_page_centre_opens_window(cx: &mut TestAppContext) {
+    let (browser, tabs) = with_tabs(cx, 3);
+    let page = browser.bounds(cx, "page").unwrap();
+    drag_from_list(&browser, &tabs[1], page.center(), cx);
+    assert_ne!(
+        browser.state().tab(tabs[1].as_str()).unwrap().window_id,
+        browser.window
+    );
+}
+
+#[gpui::test]
+fn sidebar_drag_past_left_edge_detaches_tab(cx: &mut TestAppContext) {
+    let (browser, tabs) = with_tabs(cx, 3);
+    let row = browser.bounds(cx, selector("tab-row", &tabs[1])).unwrap();
+    drag_from_list(&browser, &tabs[1], point(px(-100.), row.center().y), cx);
+    assert_ne!(
+        browser.state().tab(tabs[1].as_str()).unwrap().window_id,
+        browser.window
+    );
+}
+
+#[gpui::test]
+fn sidebar_drag_out_of_window_detaches_tab(cx: &mut TestAppContext) {
+    let (browser, tabs) = with_tabs(cx, 3);
+    let page = browser.bounds(cx, "page").unwrap();
+    drag_from_list(
+        &browser,
+        &tabs[1],
+        point(page.right() + px(160.), page.center().y),
+        cx,
+    );
+    assert_ne!(
+        browser.state().tab(tabs[1].as_str()).unwrap().window_id,
+        browser.window
+    );
+}
+
 fn report(n: usize, frames: &DragFrames) {
     println!(
         "DRAG\t{n}\trows_median={}\trows_max={}\tframe_us={:.0}",

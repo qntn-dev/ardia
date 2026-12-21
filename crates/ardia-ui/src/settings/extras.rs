@@ -32,11 +32,11 @@ use crate::settings::subpages::{self, Detail};
 use crate::sidebar::motion_clock;
 
 pub const COMMAND: &str = "settings:extras:";
-pub const SETUP_CODE_HINT: &str = "Paste the code from the demo on ardia.dev to bring over the layout, look and pinned apps you picked there.";
+pub const SETUP_CODE_HINT: &str = "Paste the code from the ardia.dev demo to use the layout, look and pinned apps you picked there.";
 pub const FULL_CONTROL_SUMMARY: &str = "Can fully control Ardia";
 pub const CONTROL_PLUGIN: &str = "cli";
 pub const NO_ACCESS_SYMBOL: &str = "checkmark.shield";
-pub const NO_ACCESS_LINE: &str = "No special access: it only keeps its own data";
+pub const NO_ACCESS_LINE: &str = "Only stores its own data";
 pub const UNSAVED: &str = "plugins.json couldn't be saved. Try again.";
 pub const COPIED_FOR: Duration = Duration::from_millis(2000);
 pub const SETUP_FIELD_WIDTH: f32 = 170.0;
@@ -375,7 +375,7 @@ pub fn official_view(
                         },
                         None => OfficialView {
                             status: Some(format!(
-                                "Version {} is ready. Review what it gets to update.",
+                                "Version {} is ready. Review its access to update.",
                                 plugin.update.as_deref().unwrap_or_default()
                             )),
                             action: Some("update"),
@@ -998,7 +998,7 @@ pub fn plugin_page(view: &SettingsWindowView, name: &str) -> AnyElement {
     if control_plugin {
         let allowed = crate::settings::general_subpages::approval_rows(view);
         if !allowed.is_empty() {
-            blocks.push(section(&p, crate::i18n::t("Programs you let in")));
+            blocks.push(section(&p, crate::i18n::t("Allowed programs")));
             let description = crate::settings::general_subpages::allowed_programs_description(view);
             blocks.push(intro(&p, crate::i18n::tr(&description)));
             blocks.push(rows_group(&p, allowed));
@@ -1080,7 +1080,7 @@ pub fn plugin_page(view: &SettingsWindowView, name: &str) -> AnyElement {
         "Removes the download and its commands from your PATH. Your data stays on this device."
             .to_owned()
     } else {
-        "Removes it and the access you gave it. Its data stays.".to_owned()
+        "Removes the plugin and its access. Its data stays.".to_owned()
     };
     blocks.push(
         div()
@@ -1117,8 +1117,8 @@ fn intro(p: &crate::look::Palette, text: &str) -> AnyElement {
 
 pub fn programs_text(entry: &PluginPrograms) -> String {
     match &entry.status {
-        ProgramsStatus::Linking => "Putting its commands on PATH…".to_owned(),
-        ProgramsStatus::Failed { reason } => format!("Its commands couldn't go on PATH: {reason}"),
+        ProgramsStatus::Linking => "Adding its commands to your PATH…".to_owned(),
+        ProgramsStatus::Failed { reason } => format!("Couldn't add its commands to your PATH: {reason}"),
         ProgramsStatus::Linked {
             linked,
             refused,
@@ -2005,9 +2005,9 @@ pub fn removal_question(detail: &PluginDetail) -> crate::host::Confirmation {
     crate::host::Confirmation {
         title: format!("Remove {}?", detail.title),
         message: if detail.official {
-            "Its download and its commands on your PATH are removed. Its data and secrets stay, so installing it again picks up where you left off.".to_owned()
+            "This removes the download and its commands from your PATH. Its data and secrets stay, so you can pick up where you left off if you reinstall it.".to_owned()
         } else {
-            "It's deleted from Ardia's plugins folder along with the access you gave it. Its data stays."
+            "This deletes it from Ardia's plugins folder and removes its access. Its data stays."
                 .to_owned()
         },
         confirm: "Remove".to_owned(),
@@ -2247,7 +2247,7 @@ mod tests {
         let ready = official_view(&update, None, false, None, None);
         assert_eq!(
             ready.status.as_deref(),
-            Some("Version 0.7.0 is ready. Review what it gets to update.")
+            Some("Version 0.7.0 is ready. Review its access to update.")
         );
         assert_eq!(ready.action, Some("update"));
         let refused = official_view(&update, None, false, Some("Cancelled."), None);

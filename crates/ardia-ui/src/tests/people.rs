@@ -260,3 +260,48 @@ fn a_pressed_profile_dot_shrinks_on_the_press_like_the_old_switcher(cx: &mut Tes
     visual.run_until_parked();
     assert!((widest_quad_in(&browser, cx, mark) - rest).abs() < 0.05);
 }
+
+#[gpui::test]
+fn edit_theme_from_sidebar_changes_only_the_chosen_profile(cx: &mut TestAppContext) {
+    let browser = Browser::open(cx);
+    let profile = browser.state().profile_order[0].clone();
+    send(
+        &browser,
+        cx,
+        Msg::People(PeopleMsg::EditTheme(profile.clone())),
+    );
+    assert!(browser.bounds(cx, "qube-pad").is_some());
+    browser.click(cx, "qube-preset-0-2");
+    let stored = browser.state().profiles[&profile].theme.clone().unwrap();
+    assert_eq!(stored.look.stops.len(), 1);
+    browser.click(cx, "qube-pad");
+    assert_ne!(
+        browser.state().profiles[&profile].theme.as_ref(),
+        Some(&stored)
+    );
+    browser.keys(cx, "escape");
+    assert!(!people(&browser, cx, |layer| layer.is_open()));
+}
+
+#[gpui::test]
+fn theme_card_opens_beside_the_right_sidebar(cx: &mut TestAppContext) {
+    let browser = Browser::open(cx);
+    browser.act(
+        cx,
+        ardia_state::Action::UpdateSettings {
+            patch: ardia_state::settings::SettingsPatch::new()
+                .set("sidebarSide", "right")
+                .set("sidebarWidth", 235),
+            from_sync: false,
+        },
+    );
+    let profile = browser.state().profile_order[0].clone();
+    send(&browser, cx, Msg::People(PeopleMsg::EditTheme(profile)));
+    browser.redraw(cx);
+    let card = browser.bounds(cx, "qube-sheet").unwrap();
+    let sidebar = browser.bounds(cx, "sidebar").unwrap();
+    assert!(
+        (sidebar.left() - card.right() - gpui::px(12.)).abs() <= gpui::px(1.),
+        "{card:?} {sidebar:?}"
+    );
+}
